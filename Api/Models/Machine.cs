@@ -8,7 +8,7 @@ public class Machine
 {
     [Key]
     [Column("machine_id")]
-    public string MachineId { get; set; }
+    public string MachineId { get; set; }=null!;
 
     [Column("name")]
     public string? Name { get; set; }

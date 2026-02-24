@@ -39,14 +39,15 @@ import { DatePicker } from "react-datepicker";
 const IndxoChatbot = () => {
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState("");
-    const [isListening, setIsListening] = useState(false);
+   
     const [isOpen, setIsOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);  // State to control menu visibility
     const messagesEndRef = useRef(null);
     const [selectedMenu, setSelectedMenu] = useState(null);  // Track selected menu option
     const [tableData, setTableData] = useState([]);
-    const { startListening, stopListening } = useSpeechToText();
+    const [isListening, setIsListening] = useState(false);
     const { speak } = useTextToSpeech();
+    const { startListening, stopListening } = useSpeechToText();
     //const [workStatusData, setWorkStatusData] = useState([]);
     const [productionData, setProductionData] = useState([]);
     const [logData, setLogData] = useState([]);
@@ -64,6 +65,7 @@ const IndxoChatbot = () => {
     const [feedback, setFeedback] = useState(null);
     const [isLiked, setIsLiked] = useState(false);
     const [showFeedback, setShowFeedback] = useState(false);
+
 
     useEffect(() => {
         const fetchProductionData = async () => {
@@ -1094,29 +1096,31 @@ const IndxoChatbot = () => {
         setInput("");
     };
 
-    const handleVoiceInput = () => {
-        if (!isListening) {
-            setIsListening(true);
-            startListening(
-                (transcript) => {
-                    setInput(transcript);
-                    handleSendMessage(transcript);
-                    setIsListening(false);
-                },
-                (error) => {
-                    console.error("Speech recognition error:", error);
-                    setIsListening(false);
-                }
-            );
-        } else {
-            stopListening();
-            setIsListening(false);
-        }
-    };
+ const handleVoiceInput = () => {
+  if (!isListening) {
+    setIsListening(true);
 
+    startListening(
+      (transcript) => {
+        setInput(transcript);
+        handleSendMessage(transcript);
+        setIsListening(false);
+      },
+      (error) => {
+        console.error("Speech recognition error:", error);
+        setIsListening(false);
+      }
+    );
+  } else {
+    stopListening();
+    setIsListening(false);
+  }
+};
     const handleSpeech = (text) => {
-        speak(text);
-    };
+    // This Regex removes anything inside < > brackets
+    const plainText = text.replace(/<[^>]*>/g, ''); 
+    speak(plainText);
+};
 
     const handleKeyPress = (e) => {
         if (e.key === "Enter") {

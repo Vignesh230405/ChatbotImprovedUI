@@ -21,8 +21,8 @@ public class ProductionData
     [Column("hour")] public string? Hour { get; set; }
     [Column("shift")] public string? Shift { get; set; }
 
-    [Column("actual")] public int? Actual { get; set; }
-    [Column("target")] public int? Target { get; set; }
+    [Column("actual")] public double? Actual { get; set; }
+    [Column("target")] public double? Target { get; set; }
 
     [Column("totalTime")] public double? TotalTime { get; set; }
     [Column("availableTime")] public double? AvailableTime { get; set; }

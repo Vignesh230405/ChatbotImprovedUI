@@ -1,24 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Sreevardhan\\Desktop\\ATS_Data_300625_DotNet(20-02-2026) - Copy\\Api\\Api.csproj": {}
+    "C:\\projectChat\\Api\\Api.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Sreevardhan\\Desktop\\ATS_Data_300625_DotNet(20-02-2026) - Copy\\Api\\Api.csproj": {
+    "C:\\projectChat\\Api\\Api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Sreevardhan\\Desktop\\ATS_Data_300625_DotNet(20-02-2026) - Copy\\Api\\Api.csproj",
+        "projectUniqueName": "C:\\projectChat\\Api\\Api.csproj",
         "projectName": "Api",
-        "projectPath": "C:\\Users\\Sreevardhan\\Desktop\\ATS_Data_300625_DotNet(20-02-2026) - Copy\\Api\\Api.csproj",
-        "packagesPath": "C:\\Users\\Sreevardhan\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Sreevardhan\\Desktop\\ATS_Data_300625_DotNet(20-02-2026) - Copy\\Api\\obj\\",
+        "projectPath": "C:\\projectChat\\Api\\Api.csproj",
+        "packagesPath": "C:\\Users\\Vignesh\\.nuget\\packages\\",
+        "outputPath": "C:\\projectChat\\Api\\obj\\",
         "projectStyle": "PackageReference",
-        "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-        ],
         "configFilePaths": [
-          "C:\\Users\\Sreevardhan\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Users\\Vignesh\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [

@@ -22,135 +22,146 @@ const DataTableNew = ({ onFetchData, selectedOption, handleSendMessage }) => {
   });
 
   // ✅ FETCH METADATA (FIXED)
-  const fetchMetadata = async () => {
+ const fetchMetadata = async () => {
     try {
-      const [machinesRes, shiftsRes, linesRes] = await Promise.all([
-        fetch("http://localhost:5000/machine"),
-        fetch("http://localhost:5000/shift"),
-        fetch("http://localhost:5000/line")
-      ]);
+        const [machinesRes, shiftsRes, linesRes] = await Promise.all([
+            fetch("http://localhost:5000/machine"),
+            fetch("http://localhost:5000/shift"),
+            fetch("http://localhost:5000/line")
+        ]);
 
-      const machineData = await machinesRes.json();
-      const shiftData = await shiftsRes.json();
-      const lineData = await linesRes.json();
-      console.log("LINE API RAW →", lineData);
+        const machineData = await machinesRes.json();
+        const shiftData = await shiftsRes.json();
+        const lineData = await linesRes.json();
 
-      const formattedMetadata = {
-        machines: machineData.map(m => ({
-          id: m.MachineId,
-          name: m.Name,
-          line: m.LineId,
-          plant: m.Plant,
-          active: m.Active
-        })),
+        const formattedMetadata = {
+            // Mapping Machines with PascalCase and camelCase fallbacks
+            machines: Array.isArray(machineData) ? machineData.map(m => ({
+                id: m.MachineId || m.machineId || m.id,
+                name: m.Name || m.name || "N/A",
+                line: m.LineId || m.lineId || m.line || "N/A",
+                plant: m.Plant || m.plant || "N/A",
+                active: m.Active ?? m.active ?? false
+            })) : [],
 
-        shifts: shiftData.map(s => ({
-          id: s.Id,
-          name: s.Name,
-          startTime: s.StartTime,
-          endTime: s.EndTime,
-          active: s.Active
-        })),
+            // Mapping Shifts
+            shifts: Array.isArray(shiftData) ? shiftData.map(s => ({
+                id: s.Id || s.id,
+                name: s.Name || s.name || "N/A",
+                startTime: s.StartTime || s.startTime || "N/A",
+                endTime: s.EndTime || s.endTime || "N/A",
+                active: s.Active ?? s.active ?? false
+            })) : [],
 
-       lines: lineData.map(l => ({
-  id: l.line_id ?? l.LineId ?? l.id,
-  name: l.name ?? l.Name ?? l.line_id,
-  plant: l.plant ?? l.Plant,
-  active: l.active ?? l.Active
-}))
-      };
+            // Mapping Lines
+            lines: Array.isArray(lineData) ? lineData.map(l => ({
+                id: l.LineId || l.lineId || l.id || l.line_id,
+                name: l.Name || l.name || l.line_id || "N/A",
+                plant: l.Plant || l.plant || "N/A",
+                active: l.Active ?? l.active ?? false
+            })) : []
+        };
 
-      setMetadata(formattedMetadata);
+        console.log("Formatted Metadata Ready:", formattedMetadata);
+        setMetadata(formattedMetadata);
 
     } catch (error) {
-      console.error("Error fetching metadata:", error);
-      setMetadata({ machines: [], shifts: [], lines: [] });
+        console.error("Error fetching metadata:", error);
+        setMetadata({ machines: [], shifts: [], lines: [] });
     }
-  };
+};
 
-  useEffect(() => {
+useEffect(() => {
     if (selectedOption) {
-      fetchMetadata().then(() => fetchData(selectedOption));
+        // Fetch metadata first, then fetch the specific category data
+        fetchMetadata().then(() => fetchData(selectedOption));
     }
-  }, [selectedOption]);
+}, [selectedOption]);
 
   // ✅ FETCH TABLE DATA (UNCHANGED LOGIC)
-  const fetchData = async (option) => {
+ const fetchData = async (option) => {
     setLoading(true);
     try {
-      let endpoint;
-      let transformFunction;
+        let endpoint;
+        let transformFunction;
 
-      switch (option) {
+        switch (option) {
+            case "Production":
+                endpoint = "production_data";
+                transformFunction = data =>
+                    data.map(item => ({
+                        // Matching PascalCase from your API
+                        machineId: item.MachineName || item.machineName,
+                        lineId: item.Line || item.line,
+                        shiftId: item.Shift || item.shift,
+                        OEE: item.Oee || item.oee, // API sends 'Oee'
+                        TotalIdleTime: item.TotalIdleTime || item.totalIdleTime
+                    }))
+                    .sort((a, b) => (b.OEE || 0) - (a.OEE || 0))
+                    .slice(0, 5);
+                break;
 
-        case "Production":
-          endpoint = "production_data";
-          transformFunction = data =>
-            data.map(item => ({
-              machineId: item.machineName,
-              lineId: item.line,
-              shiftId: item.shift,
-              OEE: item.oee,
-              TotalIdleTime: item.totalIdleTime
-            }))
-              .sort((a, b) => b.OEE - a.OEE)
-              .slice(0, 5);
-          break;
+            case "Machine":
+                endpoint = "production_data";
+                transformFunction = (data) =>
+                    data.map(item => ({
+                        machineId: item.MachineName || item.machineName,
+                        lineId: item.Line || item.line,
+                        shiftId: item.Shift || item.shift,
+                        Plant: item.Plant || item.plant,
+                        ProductionTime: item.ProductionTime || item.productionTime || 0
+                    }))
+                    .sort((a, b) => (b.ProductionTime || 0) - (a.ProductionTime || 0))
+                    .slice(0, 5);
+                break;
 
-        case "Machine":
-          endpoint = "production_data";
-          transformFunction = data =>
-            data.map(item => ({
-              machineId: item.machineName,
-              lineId: item.line,
-              shiftId: item.shift,
-              Plant: item.plant,
-              ProductionTime: item.productionTime
-            }))
-              .sort((a, b) => b.ProductionTime - a.ProductionTime)
-              .slice(0, 5);
-          break;
+            case "Log":
+                endpoint = "log"; // Verify if endpoint is 'log' or 'production_log'
+                transformFunction = data =>
+                    data.map(item => ({
+                        // Matches your DB: LogType, LogDescription, LogStatus
+                        LogType: item.LogType || item.logType,
+                        LogDesc: item.LogDescription || item.logDescription,
+                        LogStatus: item.LogStatus || item.logStatus
+                    }));
+                break;
 
-        case "Log":
-          endpoint = "log";
-          transformFunction = data =>
-            data.map(item => ({
-              LogType: item.LogType,
-              LogDesc: item.LogDescription,
-              LogStatus: item.LogStatus
-            }));
-          break;
+            case "Reminder":
+                endpoint = "reminder";
+                transformFunction = (data) =>
+                    data.map(item => ({
+                        RemId: item.RemID || item.remId,
+                        RemDate: item.RemDate || item.remDate,
+                        RemDesc: item.RemDesc || item.remDesc,
+                        status: item.Status || item.status
+                    }));
+                break;
 
-        case "Reminder":
-          endpoint = "reminder";
-          transformFunction = data =>
-            data.map(item => ({
-              RemId: item.RemID,
-              RemDate: item.RemDate,
-              RemDesc: item.RemDesc,
-              status: item.status
-            }));
-          break;
+            default:
+                setTableData([]);
+                setLoading(false);
+                return;
+        }
 
-        default:
-          setTableData([]);
-          return;
-      }
+        const response = await fetch(`http://localhost:5000/${endpoint}`);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const rawData = await response.json();
+        
+        // Final protection: ensure rawData is an array
+        const dataArray = Array.isArray(rawData) ? rawData : [];
+        const processedData = transformFunction(dataArray);
 
-      const response = await fetch(`http://localhost:5000/${endpoint}`);
-      const rawData = await response.json();
-      const processedData = transformFunction(rawData);
-
-      setTableData(processedData);
-      onFetchData && onFetchData();
+        setTableData(processedData);
+        if (onFetchData) onFetchData();
 
     } catch (error) {
-      console.error("Error fetching data:", error);
-      setTableData([]);
+        console.error("Error fetching data:", error);
+        setTableData([]);
     } finally {
-      setLoading(false);
+        setLoading(false);
     }
-  };
+};
 
   // ✅ EXPORTS
   const exportToCSV = () => {

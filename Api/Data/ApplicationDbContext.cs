@@ -18,10 +18,21 @@ public class ApplicationDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Production>(e =>
-        {
+        // 1. Tables created without quotes in SQL (Postgres defaults to lowercase)
+        modelBuilder.Entity<Production>(e => {
             e.HasNoKey();
             e.ToTable("production");
         });
+
+        modelBuilder.Entity<ProductionData>().ToTable("production_data");
+        modelBuilder.Entity<Machine>().ToTable("machine");
+        modelBuilder.Entity<Line>().ToTable("line");
+        modelBuilder.Entity<Shift>().ToTable("shift");
+        modelBuilder.Entity<WorkStatus>().ToTable("work_status");
+
+        // 2. Tables created WITH double quotes in your SQL (Case-Sensitive)
+        // Note: Match the exact casing you used in your CREATE TABLE "TableName" script
+        modelBuilder.Entity<ProductionLog>().ToTable("ProductionLog");
+        modelBuilder.Entity<Reminder>().ToTable("Reminder");
     }
 }

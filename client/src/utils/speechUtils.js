@@ -1,29 +1,66 @@
 // src/utils/speechUtils.js
+import { useRef } from "react";
+
+/* =========================
+   SPEECH TO TEXT
+========================= */
 export const useSpeechToText = () => {
-    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  const recognitionRef = useRef(null);
+
+  const getRecognition = () => {
+    if (recognitionRef.current) return recognitionRef.current;
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      console.error("Speech Recognition not supported in this browser.");
+      return null;
+    }
+
+    const recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = 'en-US';
-  
-    const startListening = (onResult, onError) => {
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        onResult(transcript);
-      };
-  
-      recognition.onerror = (event) => {
-        onError(event.error);
-      };
-  
-      recognition.start();
-    };
-  
-    const stopListening = () => {
-      recognition.stop();
-    };
-  
-    return { startListening, stopListening };
+    recognition.lang = "en-US";
+
+    recognitionRef.current = recognition;
+    return recognition;
   };
+
+  const startListening = (onResult, onError) => {
+    const recognition = getRecognition();
+    if (!recognition) {
+      onError("Speech Recognition not supported");
+      return;
+    }
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      onResult(transcript);
+    };
+
+    recognition.onerror = (event) => {
+      console.error("Speech recognition error:", event);
+      onError(event.error);
+    };
+
+    recognition.onend = () => {
+      // auto cleanup
+    };
+
+    try {
+      recognition.start();
+    } catch (err) {
+      console.error("Start error:", err);
+    }
+  };
+
+  const stopListening = () => {
+    recognitionRef.current?.stop();
+  };
+
+  return { startListening, stopListening };
+};
   
   export const useTextToSpeech = () => {
     const speak = (text) => {

@@ -8,7 +8,7 @@ public class Line
 {
     [Key]
     [Column("line_id")]
-    public string LineId { get; set; }
+    public string LineId { get; set; } = null!;
 
     [Column("name")]
     public string? Name { get; set; }

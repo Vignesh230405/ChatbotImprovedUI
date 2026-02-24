@@ -31,85 +31,94 @@ const DataTable = ({ onFetchData, selectedOption,handleSendMessage }) => {
   }, [selectedOption]);
 
   
+const fetchData = async (option) => {
+  setLoading(true);
 
-  const fetchData = async (option) => {
-    setLoading(true);
-    
-    try {
-      switch (option) {
-        case "Production":
-          const prodResponse = await fetch("http://localhost:5000/production_data");
-          const prodData = await prodResponse.json();
-          const prodTableData = prodData.map(item => ({
-            Date: item.createdDate,
-            Target: item.target,
-            OEE: item.oee,
-            TotalIdleTime: item.totalIdleTime
-          }));
-          setTableData(prodTableData);
-          break;
-
-        case "Machines":
-          const machineResponse = await fetch("http://localhost:5000/machine");
-          const machineData = await machineResponse.json();
-          const machineTableData = machineData.map(item => ({
-            machine_id: item.machine_id,
-            Plant: item.plant,
-            Line: item.line,
-            active: item.active
-          }));
-          setTableData(machineTableData);
-          break;
-
-        case "Logs":
-          const lineResponse = await fetch("http://localhost:5000/line");
-          const lineData = await lineResponse.json();
-          const lineTableData = lineData.map(item => ({
-            line_id: item.line_id,
-            name: item.name,
-            Active: item.active
-          }));
-          setTableData(lineTableData);
-          break;
-
-        case "Reminders":
-          const shiftResponse = await fetch("http://localhost:5000/shift");
-          const shiftData = await shiftResponse.json();
-          const shiftTableData = shiftData.map(item => ({
-            shift_id: item.shift_id,
-            start_time: item.startTime,
-            end_time: item.endTime,
-            active: item.active
-          }));
-          setTableData(shiftTableData);
-          break;
-
-        case "help":
-          const helpResponse = await fetch("http://localhost:5000/help");
-          const helpData = await helpResponse.json();
-          const helpTableData = helpData.map(item => ({
-            topic: item.topic,
-            description: item.description
-          }));
-          setTableData(helpTableData);
-          break;
-        
-        
-        
-        default:
-          setTableData([]);
-          break;
-      }
-      if (onFetchData) {
-        onFetchData();
-      }
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      setTableData([]);
-    } finally {
-      setLoading(false);
+  try {
+    let url = "";
+    // Map options to URLs
+    switch (option) {
+      case "Production": url = "http://localhost:5000/production_data"; break;
+      case "Machines":   url = "http://localhost:5000/machine"; break;
+      case "Logs":       url = "http://localhost:5000/line"; break;
+      case "Reminders":  url = "http://localhost:5000/shift"; break;
+      case "help":       url = "http://localhost:5000/help"; break;
+      default:
+        setTableData([]);
+        setLoading(false);
+        return;
     }
-  };
+
+    const response = await fetch(url);
+
+    // --- FIX STARTS HERE ---
+    if (!response.ok) {
+        // This catches the 500 error and prevents the "Unexpected token S" crash
+        const errorText = await response.text();
+        throw new Error(`Server Error (${response.status}): ${errorText.substring(0, 100)}`);
+    }
+    // --- FIX ENDS HERE ---
+
+    const data = await response.json();
+
+    // Map the data based on the option
+    let mappedData = [];
+    switch (option) {
+      case "Production":
+        mappedData = data.map(item => ({
+          Date: item.createdDate,
+          Target: item.target,
+          OEE: item.oee,
+          TotalIdleTime: item.totalIdleTime
+        }));
+        break;
+   case "Machines":
+  // We use the JSON you provided: [{"MachineId":"MC1","Name":"A-1...", ...}]
+  mappedData = data.map(item => ({
+    "Machine ID": item.MachineId || item.machineId || "N/A",
+    "Name": item.Name || item.name || "N/A",
+    "Line": item.LineId || item.lineId || "N/A",
+    "Plant": item.Plant || item.plant || "N/A",
+    "Status": (item.Active ?? item.active) ? "Active" : "Inactive"
+  }));
+  setTableData(mappedData); // Ensure this line exists to update the UI
+  break;
+      case "Logs":
+        mappedData = data.map(item => ({
+          line_id: item.line_id,
+          name: item.name,
+          Active: item.active
+        }));
+        break;
+     case "Reminders":
+    console.log("Raw Shift Data:", data); // Check your F12 console for this!
+    mappedData = data.map(item => ({
+        "Name": item.Name || item.name || "N/A",
+        "Group": item.GroupName || item.groupName || "N/A",
+        "Start Time": item.StartTime || item.startTime || "N/A",
+        "End Time": item.EndTime || item.endTime || "N/A"
+    }));
+    break;
+      case "help":
+        mappedData = data.map(item => ({
+          topic: item.topic,
+          description: item.description
+        }));
+        break;
+    }
+
+    setTableData(mappedData);
+
+    if (onFetchData) {
+      onFetchData();
+    }
+  } catch (error) {
+    console.error("Error fetching data:", error);
+    setTableData([]); // Clear table so it doesn't show old data on error
+  } finally {
+    setLoading(false);
+  }
+};
 
   const exportToCSV = () => {
     const headers = Object.keys(tableData[0]).join(',');
