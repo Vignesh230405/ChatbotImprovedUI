@@ -30,7 +30,7 @@ import {
 import ChatBubbleButton from "./ChatBubbleButton";
 import { useSpeechToText, useTextToSpeech } from "../utils/speechUtils";
 import logo from '../LogoRe.png';
-import IMhover from '../image_hover.png';
+
 import Msg from '../indxo-icon.png';
 import { DatePicker } from "react-datepicker";
 //import DetectIntent from "../utils/IntentHandler";
@@ -41,6 +41,7 @@ const IndxoChatbot = () => {
     const [input, setInput] = useState("");
    
     const [isOpen, setIsOpen] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false); // ← FIX: expand/minimize state
     const [menuOpen, setMenuOpen] = useState(false);  // State to control menu visibility
     const messagesEndRef = useRef(null);
     const [selectedMenu, setSelectedMenu] = useState(null);  // Track selected menu option
@@ -139,175 +140,98 @@ const IndxoChatbot = () => {
             };
         }
 
-
-
-                    // // Extract relevant data for machine metrics
-                    // const machines = productionData.map((item) => ({
-                    //     createdDate: item.createdDate,
-                    //     machineName: item.machineName.toLowerCase(),
-                    //     line: item.line.toLowerCase(),
-                    //     totalIdleTime: item.totalIdleTime,
-                    //     oee: item.oee,
-                    //     availableTime: item.availableTime,
-                    //     target:item.target,
-                    //     shift:item.shift,
-                    //     fttLoss:item.fftLoss,
-                    //     cycleTime:item.cycleTime
-
-                    // }));
+        console.log("Normialized",normalizedQuery)
+        // Updated regex pattern to handle parameters with 'and' between them
+        // Create separate regex patterns for each parameter
+        const startDatePattern = /startdate:?\s*([\d-]+)/i;
+        const endDatePattern = /enddate:?\s*([\d-]+)/i;
+        const linePattern = /line:?\s*([\w-]+)/i;
+        const machinePattern = /machine:?\s*([\w-]+)/i;
+        const shiftPattern = /shift:?\s*([\w-]+)/i;
         
+        const startDateMatch = normalizedQuery.match(startDatePattern);
+        const endDateMatch = normalizedQuery.match(endDatePattern);
+        const lineMatch = normalizedQuery.match(linePattern);
+        const machineMatch = normalizedQuery.match(machinePattern);
+        const shiftMatch = normalizedQuery.match(shiftPattern);
+         // Extract values from matches
+        const startDate = startDateMatch ? startDateMatch[1] : null;
+        const endDate = endDateMatch ? endDateMatch[1] : null;
+        const line = lineMatch ? lineMatch[1] : null;
+        const machine = machineMatch ? machineMatch[1] : null;
+        const shift = shiftMatch ? shiftMatch[1] : null;
 
-                    console.log("Normialized",normalizedQuery)
-                    // Updated regex pattern to handle parameters with 'and' between them
-                    // const matchoee = normalizedQuery.match(
-                    //     /get oee where\s+(?:(?:startdate:\s*([\d-]+)|enddate:\s*([\d-]+)|line:\s*([\w-]+)|machine:\s*([\w-]+)|shift:\s*([\w-]+))(?:\s+and\s+(?:startdate:\s*([\d-]+)|enddate:\s*([\d-]+)|line:\s*([\w-]+)|machine:\s*([\w-]+)|shift:\s*([\w-]+)))*)?/i
-                    // );
+        // Log initial extracted parameters
+        console.log("Initial Extracted Parameters:");
+        console.log("Start Date:", startDate || "Not Provided");
+        console.log("End Date:", endDate || "Not Provided");
+        console.log("Line:", line || "Not Provided");
+        console.log("Machine:", machine || "Not Provided");
+        console.log("Shift:", shift || "Not Provided");
+        // Check if the basic query structure is valid
+        // Format parameters
+        // Helper function to format date to MM-DD-YYYY
+            const formatDate = (date) => {
+                const d = new Date(date);
+                const month = String(d.getMonth() + 1).padStart(2, '0'); // Months are zero-based, so add 1
+                const day = String(d.getDate()).padStart(2, '0');
+                const year = d.getFullYear();
+                return `${month}-${day}-${year}`;
+            };
 
-                     // Create separate regex patterns for each parameter
-                    const startDatePattern = /startdate:?\s*([\d-]+)/i;
-                    const endDatePattern = /enddate:?\s*([\d-]+)/i;
-                    const linePattern = /line:?\s*([\w-]+)/i;
-                    const machinePattern = /machine:?\s*([\w-]+)/i;
-                    const shiftPattern = /shift:?\s*([\w-]+)/i;
-                    
-                    const startDateMatch = normalizedQuery.match(startDatePattern);
-                    const endDateMatch = normalizedQuery.match(endDatePattern);
-                    const lineMatch = normalizedQuery.match(linePattern);
-                    const machineMatch = normalizedQuery.match(machinePattern);
-                    const shiftMatch = normalizedQuery.match(shiftPattern);
-                     // Extract values from matches
-                    const startDate = startDateMatch ? startDateMatch[1] : null;
-                    const endDate = endDateMatch ? endDateMatch[1] : null;
-                    const line = lineMatch ? lineMatch[1] : null;
-                    const machine = machineMatch ? machineMatch[1] : null;
-                    const shift = shiftMatch ? shiftMatch[1] : null;
+        const formattedStartDate = startDate ? formatDate(startDate) : null;
+        const formattedEndDate = endDate ? formatDate(endDate) : null;
+        const lineFormatted = line ? line.toUpperCase() : null;
+        const machineFormatted = machine ? machine.toUpperCase() : null;
+        const shiftFormatted = shift ? shift.toUpperCase() : null;
 
-                    // Log initial extracted parameters
-                    console.log("Initial Extracted Parameters:");
-                    console.log("Start Date:", startDate || "Not Provided");
-                    console.log("End Date:", endDate || "Not Provided");
-                    console.log("Line:", line || "Not Provided");
-                    console.log("Machine:", machine || "Not Provided");
-                    console.log("Shift:", shift || "Not Provided");
-                    // Check if the basic query structure is valid
-                    // Format parameters
-                    // Helper function to format date to MM-DD-YYYY
-                        const formatDate = (date) => {
-                            const d = new Date(date);
-                            const month = String(d.getMonth() + 1).padStart(2, '0'); // Months are zero-based, so add 1
-                            const day = String(d.getDate()).padStart(2, '0');
-                            const year = d.getFullYear();
-                            return `${month}-${day}-${year}`;
-                        };
+        // Log formatted parameters
+        console.log("\nFormatted Parameters:");
+        console.log("Start Date:", formattedStartDate);
+        console.log("End Date:", formattedEndDate);
+        console.log("Line:", lineFormatted);
+        console.log("Machine:", machineFormatted);
+        console.log("Shift:", shiftFormatted);
+        console.log("Normialized",normalizedQuery)
 
-                    // const formattedStartDate = startDate
-                    //     ? new Date(startDate).toISOString()
-                    //     : null;
-                    // const formattedEndDate = endDate
-                    //     ? new Date(endDate).toISOString()
-                    //     : null;
-                    // Format start and end dates
-                    const formattedStartDate = startDate ? formatDate(startDate) : null;
-                    const formattedEndDate = endDate ? formatDate(endDate) : null;
-                    const lineFormatted = line ? line.toUpperCase() : null;
-                    const machineFormatted = machine ? machine.toUpperCase() : null;
-                    const shiftFormatted = shift ? shift.toUpperCase() : null;
+        const matchoee = normalizedQuery.match(/\b(oee)\b.*\b(for|where|at|in)?\b/i);
 
-                    // Log formatted parameters
-                    console.log("\nFormatted Parameters:");
-                    console.log("Start Date:", formattedStartDate);
-                    console.log("End Date:", formattedEndDate);
-                    console.log("Line:", lineFormatted);
-                    console.log("Machine:", machineFormatted);
-                    console.log("Shift:", shiftFormatted);
-                    console.log("Normialized",normalizedQuery)
-
-                    const matchoee = normalizedQuery.match(/\b(oee)\b.*\b(for|where|at|in)?\b/i);
-
-                    if (matchoee) {
-                        
-                        // Filter production data based on available query parameters
-                        const filteredData = productionData.filter((item) => {
-                            return (
-                                (!lineFormatted || item.line === lineFormatted) &&
-                                (!machineFormatted || item.machineName === machineFormatted) &&
-                                (!shiftFormatted || item.shift === shiftFormatted) &&
-                                (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                                (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                            );
-                        });
-        
-                        console.log("Filtered Data:", filteredData);
+        if (matchoee) {
             
-                        if (filteredData.length > 0) {
-                            // Calculate the average OEE
-                            const totalOEE = filteredData.reduce((sum, item) => sum + item.oee, 0);
-                            const averageOEE = (totalOEE / filteredData.length).toFixed(2); // Calculate average OEE and format to 2 decimal places
-            
-                            console.log("Average OEE:", averageOEE);
-            
-                            return {
-                                type: "bot",
-                                text: `The average OEE ${
-                                    lineFormatted ? `for line ${lineFormatted} ` : ""
-                                }${
-                                    machineFormatted ? `on machine ${machineFormatted} ` : ""
-                                }${
-                                    shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                                }${
-                                    formattedStartDate && formattedEndDate
-                                        ? `from ${startDate} to ${endDate}`
-                                        : ""
-                                } is <i><b>${averageOEE}%</b></i>.`,
-                            };
-                                } else {
-                                    return {
-                                        type: "bot",
-                                        text: `No production data found for the specified criteria.`,
-                                    };
-                                }
-                            }
-                       
-                    // Extract query parameters for prodcution count.
-                    const match = normalizedQuery.match(/\b(Production Count)\b.*\b(for|where|at|in)?\b/i);
-                    if (match) {
+            // Filter production data based on available query parameters
+            const filteredData = productionData.filter((item) => {
+                return (
+                    (!lineFormatted || item.line === lineFormatted) &&
+                    (!machineFormatted || item.machineName === machineFormatted) &&
+                    (!shiftFormatted || item.shift === shiftFormatted) &&
+                    (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                    (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+                );
+            });
 
-                    console.log("Extracted Parameters:");
-                    console.log("Start Date:", formattedStartDate);
-                    console.log("End Date:", formattedEndDate);
-                    console.log("Line:", lineFormatted);
-                    console.log("Machine:", machineFormatted);
-                    console.log("Shift:", shiftFormatted);
-        
-                    // Filter production data based on available query parameters
-                    const filteredData = productionData.filter((item) => {
-                        return (
-                            (!lineFormatted || item.line === lineFormatted) &&
-                            (!machineFormatted || item.machineName === machineFormatted) &&
-                            (!shiftFormatted || item.shift === shiftFormatted) &&
-                            (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                            (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                        );
-                    });
-        
-                    console.log("Filtered Data:", filteredData);
-        
-                    if (filteredData.length > 0) {
-                        // Sum up the 'actual' values
-                        const totalActual = filteredData.reduce((sum, item) => sum + item.actual, 0);
-        
-                        console.log("Total Actual Production Count:", totalActual);
-        
-                        return {
-                            type: "bot",
-                            text: `The total production count ${
-                                lineFormatted ? `for line ${lineFormatted} ` : ""
-                            }${
-                                machineFormatted ? `on machine ${machineFormatted} ` : ""
-                            }${
-                                shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                            }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${totalActual}</b></i>.`,
-                        };
+            console.log("Filtered Data:", filteredData);
+    
+            if (filteredData.length > 0) {
+                // Calculate the average OEE
+                const totalOEE = filteredData.reduce((sum, item) => sum + item.oee, 0);
+                const averageOEE = (totalOEE / filteredData.length).toFixed(2); // Calculate average OEE and format to 2 decimal places
+    
+                console.log("Average OEE:", averageOEE);
+    
+                return {
+                    type: "bot",
+                    text: `The average OEE ${
+                        lineFormatted ? `for line ${lineFormatted} ` : ""
+                    }${
+                        machineFormatted ? `on machine ${machineFormatted} ` : ""
+                    }${
+                        shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                    }${
+                        formattedStartDate && formattedEndDate
+                            ? `from ${startDate} to ${endDate}`
+                            : ""
+                    } is <i><b>${averageOEE}%</b></i>.`,
+                };
                     } else {
                         return {
                             type: "bot",
@@ -315,362 +239,515 @@ const IndxoChatbot = () => {
                         };
                     }
                 }
+           
+        // Extract query parameters for prodcution count.
+        const match = normalizedQuery.match(/\b(Production Count)\b.*\b(for|where|at|in)?\b/i);
+        if (match) {
+
+        console.log("Extracted Parameters:");
+        console.log("Start Date:", formattedStartDate);
+        console.log("End Date:", formattedEndDate);
+        console.log("Line:", lineFormatted);
+        console.log("Machine:", machineFormatted);
+        console.log("Shift:", shiftFormatted);
+    
+        // Filter production data based on available query parameters
+        const filteredData = productionData.filter((item) => {
+            return (
+                (!lineFormatted || item.line === lineFormatted) &&
+                (!machineFormatted || item.machineName === machineFormatted) &&
+                (!shiftFormatted || item.shift === shiftFormatted) &&
+                (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+            );
+        });
+    
+        console.log("Filtered Data:", filteredData);
+    
+        if (filteredData.length > 0) {
+            // Sum up the 'actual' values
+            const totalActual = filteredData.reduce((sum, item) => sum + item.actual, 0);
+    
+            console.log("Total Actual Production Count:", totalActual);
+    
+            return {
+                type: "bot",
+                text: `The total production count ${
+                    lineFormatted ? `for line ${lineFormatted} ` : ""
+                }${
+                    machineFormatted ? `on machine ${machineFormatted} ` : ""
+                }${
+                    shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${totalActual}</b></i>.`,
+            };
+        } else {
+            return {
+                type: "bot",
+                text: `No production data found for the specified criteria.`,
+            };
+        }
+    }
+    
+        // Extract query parameters for Target prodcution count.
+        const matcht =  normalizedQuery.match(/\b(Target Count)\b.*\b(for|where|at|in)?\b/i);
+           
+        if (matcht) {
+            
+            console.log("Start Date:", formattedStartDate);
+            console.log("End Date:", formattedEndDate);
+            console.log("Line:", lineFormatted);
+            console.log("Machine:", machineFormatted);
+            console.log("Shift:", shiftFormatted);
+    
+            // Filter production data based on available query parameters
+            const filteredData = productionData.filter((item) => {
+                return (
+                    (!lineFormatted || item.line === lineFormatted) &&
+                    (!machineFormatted || item.machineName === machineFormatted) &&
+                    (!shiftFormatted || item.shift === shiftFormatted) &&
+                    (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                    (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+                );
+            });
+    
+            console.log("Filtered Data:", filteredData);
+    
+            if (filteredData.length > 0) {
+                // Sum up the 'actual' values
+                const totalTarget = filteredData.reduce((sum, item) => sum + item.target, 0);
+    
+                console.log("Total Target Production Count:", totalTarget);
+    
+                return {
+                    type: "bot",
+                    text: `The Target production count ${
+                        lineFormatted ? `for line ${lineFormatted} ` : ""
+                    }${
+                        machineFormatted ? `on machine ${machineFormatted} ` : ""
+                    }${
+                        shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                    }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${totalTarget}</b></i>.`,
+                };
+            } else {
+                return {
+                    type: "bot",
+                    text: `No Target production data found for the specified criteria.`,
+                };
+            }
+        }
+    
+        // Extract query parameters for Target prodcution count.
+        const matchft = normalizedQuery.match(/\b(Rejection Count)\b.*\b(for|where|at|in)?\b/i);
+    
+       if (matchft) {
+
+           console.log("Start Date:", formattedStartDate);
+           console.log("End Date:", formattedEndDate);
+           console.log("Line:", lineFormatted);
+           console.log("Machine:", machineFormatted);
+           console.log("Shift:", shiftFormatted);
+    
+           // Filter production data based on available query parameters
+           const filteredData = productionData.filter((item) => {
+               return (
+                   (!lineFormatted || item.line === lineFormatted) &&
+                   (!machineFormatted || item.machineName === machineFormatted) &&
+                   (!shiftFormatted || item.shift === shiftFormatted) &&
+                   (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                   (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+               );
+           });
+    
+           console.log("Filtered Data:", filteredData);
+    
+           if (filteredData.length > 0) {
+               // Sum up the 'actual' values
+               const totalFft = filteredData.reduce((sum, item) => sum + item.fttLoss, 0);
+    
+               console.log("Total  rejection count:", totalFft);
+    
+               return {
+                   type: "bot",
+                   text: `The Target  rejection count ${
+                       lineFormatted ? `for line ${lineFormatted} ` : ""
+                   }${
+                       machineFormatted ? `on machine ${machineFormatted} ` : ""
+                   }${
+                       shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                   }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${totalFft}</b></i>.`,
+               };
+           } else {
+               return {
+                   type: "bot",
+                   text: `No Rejection data found for the specified criteria.`,
+               };
+           }
+       }
+    
+       // Extract query parameters for idletime.
+       const matchID = normalizedQuery.match(/\b(IdleTime)\b.*\b(for|where|at|in|fetch)?\b/i);
+    
+        if (matchID) {
+    
+            // Filter production data based on available query parameters
+            const filteredData = productionData.filter((item) => {
+                return (
+                    (!lineFormatted || item.line === lineFormatted) &&
+                    (!machineFormatted || item.machineName === machineFormatted) &&
+                    (!shiftFormatted || item.shift === shiftFormatted) &&
+                    (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                    (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+                );
+            });
+    
+            console.log("Filtered Data:", filteredData);
+    
+            if (filteredData.length > 0) {
+                // Sum up the 'actual' values
+                const totalIdleTime = filteredData.reduce((sum, item) => sum + item.totalIdleTime, 0);
+                const averageIdleTime = (totalIdleTime / filteredData.length).toFixed(2); 
+                console.log("Average  Idle Time of the machine:", averageIdleTime);
+    
+                return {
+                    type: "bot",
+                    text: `Average Idle Time  ${
+                        lineFormatted ? `for line ${lineFormatted} ` : ""
+                    }${
+                        machineFormatted ? `on machine ${machineFormatted} ` : ""
+                    }${
+                        shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                    }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageIdleTime}</b></i>.`,
+                };
+            } else {
+                return {
+                    type: "bot",
+                    text: `No IdleTime data found for the specified criteria.`,
+                };
+            }
+        }
+    
+        // Extract query parameters for Cycletime.
+       const matchCy = normalizedQuery.match(/\b(cycle time)\b.*\b(for|where|at|in|fetch)?\b/i);
+    
+        if (matchCy) {
+    
+            // Filter production data based on available query parameters
+            const filteredData = productionData.filter((item) => {
+                return (
+                    (!lineFormatted || item.line === lineFormatted) &&
+                    (!machineFormatted || item.machineName === machineFormatted) &&
+                    (!shiftFormatted || item.shift === shiftFormatted) &&
+                    (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                    (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+                );
+            });
+    
+            console.log("Filtered Data:", filteredData);
+    
+            if (filteredData.length > 0) {
+                // Sum up the 'actual' values
+                const totalCycleTime = filteredData.reduce((sum, item) => sum + item.totalCycleTime, 0);
+                const averageCycleTime = (totalCycleTime / filteredData.length).toFixed(2); 
+                console.log("Average Cycle Time of the machine:", averageCycleTime);
+    
+                return {
+                    type: "bot",
+                    text: `Average Cycle Time  ${
+                        lineFormatted ? `for line ${lineFormatted} ` : ""
+                    }${
+                        machineFormatted ? `on machine ${machineFormatted} ` : ""
+                    }${
+                        shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                    }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageCycleTime} %</b></i>.`,
+                };
+            } else {
+                return {
+                    type: "bot",
+                    text: `No CycleTime data found for the specified criteria.`,
+                };
+            }
+        }
         
-                // Extract query parameters for Target prodcution count.
-                const matcht =  normalizedQuery.match(/\b(Target Count)\b.*\b(for|where|at|in)?\b/i);
-               
-                if (matcht) {
+    
+        // Extract query parameters for partspercycle.
+       const matchPer = normalizedQuery.match(/\b(Parts Per Cycle)\b.*\b(for|where|at|in|fetch)?\b/i);
+    
+        if (matchPer) {        
+            // Filter production data based on available query parameters
+            const filteredData = productionData.filter((item) => {
+                return (
+                    (!lineFormatted || item.line === lineFormatted) &&
+                    (!machineFormatted || item.machineName === machineFormatted) &&
+                    (!shiftFormatted || item.shift === shiftFormatted) &&
+                    (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                    (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+                );
+            });
+    
+            console.log("Filtered Data:", filteredData);
+    
+            if (filteredData.length > 0) {
+                // Sum up the 'actual' values
+                const totalparts_percycle= filteredData.reduce((sum, item) => sum + item.parts_percycle, 0);
+                const averagePartsPerCyc = (totalparts_percycle / filteredData.length).toFixed(2); 
+                console.log("Parts Parts Percycle:", averagePartsPerCyc);
+    
+                return {
+                    type: "bot",
+                    text: `Average Parts Percycle  ${
+                        lineFormatted ? `for line ${lineFormatted} ` : ""
+                    }${
+                        machineFormatted ? `on machine ${machineFormatted} ` : ""
+                    }${
+                        shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                    }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averagePartsPerCyc} %</b></i>.`,
+                };
+            } else {
+                return {
+                    type: "bot",
+                    text: `No parts percycle data found for the specified criteria.`,
+                };
+            }
+        }
+    
+    
+        // Extract query parameters for ScheduledDownTime.
+       const matchscheduledDowntime = normalizedQuery.match(/\b(Scheduled)\b.*\b(for|where|at|in|fetch|downtime)?\b/i);
+    
+        if (matchscheduledDowntime) {
+            
+        console.log("Start Date:", formattedStartDate);
+        console.log("End Date:", formattedEndDate);
+        console.log("Line:", lineFormatted);
+        console.log("Machine:", machineFormatted);
+        console.log("Shift:", shiftFormatted);
+    
+        // Filter production data based on available query parameters
+        const filteredData = productionData.filter((item) => {
+            return (
+                (!lineFormatted || item.line === lineFormatted) &&
+                (!machineFormatted || item.machineName === machineFormatted) &&
+                (!shiftFormatted || item.shift === shiftFormatted) &&
+                (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+            );
+        });
+    
+        console.log("Filtered Data:", filteredData);
+    
+        if (filteredData.length > 0) {
+            // Sum up the 'actual' values
+            const totalscheduledDowntime= filteredData.reduce((sum, item) => sum + item.scheduledDowntime, 0);
+            // Ensure totalscheduledDowntime is a valid number and round it to two decimal places
+            const averageSchTm = (totalscheduledDowntime / filteredData.length).toFixed(2); 
+    
+            console.log("Average scheduled downtime of the machine:",averageSchTm);
+    
+            return {
+                type: "bot",
+                text: `Average scheduledDowntime  ${
+                    lineFormatted ? `for line ${lineFormatted} ` : ""
+                }${
+                    machineFormatted ? `on machine ${machineFormatted} ` : ""
+                }${
+                    shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageSchTm} %</b></i>.`,
+            };
+        } else {
+            return {
+                type: "bot",
+                text: `No scheduledDowntime data found for the specified criteria.`,
+            };
+        }
+    }
+    
+        // Extract query parameters for ScheduledDownTime.
+       const matchDowntime = normalizedQuery.match(/\b(Actual)\b.*\b(for|where|at|in|fetch|downtime)?\b/i);
+    
+        if (matchDowntime) {
+            
+    
+        // Filter production data based on available query parameters
+        const filteredData = productionData.filter((item) => {
+            return (
+                (!lineFormatted || item.line === lineFormatted) &&
+                (!machineFormatted || item.machineName === machineFormatted) &&
+                (!shiftFormatted || item.shift === shiftFormatted) &&
+                (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
+                (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
+            );
+        });
+    
+        console.log("Filtered Data:", filteredData);
+    
+        if (filteredData.length > 0) {
+            // Sum up the 'actual' values
+            const totalDowntime= filteredData.reduce((sum, item) => sum + item.downTime, 0);
+            const averageTtlDownTm = (totalDowntime / filteredData.length).toFixed(2); 
+            console.log("Average actual downtime of the machine:", averageTtlDownTm);
+    
+            return {
+                type: "bot",
+                text: `Average actual downtime  ${
+                    lineFormatted ? `for line ${lineFormatted} ` : ""
+                }${
+                    machineFormatted ? `on machine ${machineFormatted} ` : ""
+                }${
+                    shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+                }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageTtlDownTm} %</b></i>.`,
+            };
+        } else {
+            return {
+                type: "bot",
+                text: `No Downtime data found for the specified criteria.`,
+            };
+        }
+    }
+    
+
+        const createLogQuery = normalizedQuery.match(/CREATE 🎫 LogType:\s*(\w+)\s*WITH Description:\s*(.+)/i);
+        
+        if (createLogQuery) {
+            const [, logType, logDescription] = createLogQuery;
+        
+            // Generate current timestamp
+            const currentTimestamp = new Date().toISOString();
+        
+            // Generate a unique LogID
+            const logID = Math.floor(100000 + Math.random() * 900000); // Auto-generated 6-digit number
+        
+            // Prepare API request payload with default values
+            const payload = {
+                LogID: logID, // Use generated LogID
+                LogType: logType,
+                LogCategory: "General", // Default category
+                Priority: "Medium", // Default priority
+                LogDescription: logDescription,
+                LogStatus: "Open", // Default status
+                RaisedBy: "System", // Default user
+                RaisedOn: currentTimestamp, // Current date-time
+                ResolvedBy: "Not Assigned", // Default value
+                ResolvedOn: null, // Initially null
+                Comments: "No comments", // Default comment
+                IntimatedOn: currentTimestamp, // Current date-time
+            };
+        
+            console.log("Payload for API:", payload);
+        
+            // Make API call to insert data
+            fetch("http://localhost:5000/log", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(payload),
+            })
+                .then((response) => response.json())
+                .then((data) => {
+                    console.log("API Response:", data);
+        
+                    // Bot response with LogID
+                    const botResponse = {
+                        type: "bot",
+                        text: `Log entry created successfully with LogID: ${logID}`,
+                    };
+        
+                    console.log("Bot Response:", botResponse);
+                })
+                .catch((error) => {
+                    console.error("Error inserting log:", error);
+                    return {
+                        type: "bot",
+                        text: "Failed to create log entry.",
+                    };
+                });
+        
+                return {
+                    type: "bot",
+                    text: `Log entry created successfully with LogID: ${logID}`
+                };
+        
+            } 
+        
+        
+
+            const matchLogQuery = normalizedQuery.match(
+                /VIEW 🎫 LogType:\s*(\w+)\s*WITH LogId:\s*(\d+)/i
+            );
+            
+            if (matchLogQuery) {
+                const [, logType, logId] = matchLogQuery;
+            
+                // Format extracted parameters
+                const formattedLogType = logType ? logType.toUpperCase() : null;
+                const formattedLogId = logId ? parseInt(logId, 10) : null;
+            
+                console.log("Extracted Parameters:");
+                console.log("Log Type:", formattedLogType);
+                console.log("Log ID:", formattedLogId);
+                console.log(logData)
+                // Filter logs based on LogID and LogType
+                const filteredlog = logData.filter((log) => 
                     
-                    console.log("Start Date:", formattedStartDate);
-                    console.log("End Date:", formattedEndDate);
-                    console.log("Line:", lineFormatted);
-                    console.log("Machine:", machineFormatted);
-                    console.log("Shift:", shiftFormatted);
-        
-                    // Filter production data based on available query parameters
-                    const filteredData = productionData.filter((item) => {
-                        return (
-                            (!lineFormatted || item.line === lineFormatted) &&
-                            (!machineFormatted || item.machineName === machineFormatted) &&
-                            (!shiftFormatted || item.shift === shiftFormatted) &&
-                            (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                            (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                        );
-                    });
-        
-                    console.log("Filtered Data:", filteredData);
-        
-                    if (filteredData.length > 0) {
-                        // Sum up the 'actual' values
-                        const totalTarget = filteredData.reduce((sum, item) => sum + item.target, 0);
-        
-                        console.log("Total Target Production Count:", totalTarget);
-        
-                        return {
-                            type: "bot",
-                            text: `The Target production count ${
-                                lineFormatted ? `for line ${lineFormatted} ` : ""
-                            }${
-                                machineFormatted ? `on machine ${machineFormatted} ` : ""
-                            }${
-                                shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                            }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${totalTarget}</b></i>.`,
-                        };
-                    } else {
-                        return {
-                            type: "bot",
-                            text: `No Target production data found for the specified criteria.`,
-                        };
-                    }
-                }
-        
-                // Extract query parameters for Target prodcution count.
-                const matchft = normalizedQuery.match(/\b(Rejection Count)\b.*\b(for|where|at|in)?\b/i);
-        
-               if (matchft) {
-
-                   console.log("Start Date:", formattedStartDate);
-                   console.log("End Date:", formattedEndDate);
-                   console.log("Line:", lineFormatted);
-                   console.log("Machine:", machineFormatted);
-                   console.log("Shift:", shiftFormatted);
-        
-                   // Filter production data based on available query parameters
-                   const filteredData = productionData.filter((item) => {
-                       return (
-                           (!lineFormatted || item.line === lineFormatted) &&
-                           (!machineFormatted || item.machineName === machineFormatted) &&
-                           (!shiftFormatted || item.shift === shiftFormatted) &&
-                           (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                           (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                       );
-                   });
-        
-                   console.log("Filtered Data:", filteredData);
-        
-                   if (filteredData.length > 0) {
-                       // Sum up the 'actual' values
-                       const totalFft = filteredData.reduce((sum, item) => sum + item.fttLoss, 0);
-        
-                       console.log("Total  rejection count:", totalFft);
-        
-                       return {
-                           type: "bot",
-                           text: `The Target  rejection count ${
-                               lineFormatted ? `for line ${lineFormatted} ` : ""
-                           }${
-                               machineFormatted ? `on machine ${machineFormatted} ` : ""
-                           }${
-                               shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                           }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${totalFft}</b></i>.`,
-                       };
-                   } else {
-                       return {
-                           type: "bot",
-                           text: `No Rejection data found for the specified criteria.`,
-                       };
-                   }
-               }
-        
-               // Extract query parameters for idletime.
-               const matchID = normalizedQuery.match(/\b(IdleTime)\b.*\b(for|where|at|in|fetch)?\b/i);
-        
-                if (matchID) {
-        
-                    // Filter production data based on available query parameters
-                    const filteredData = productionData.filter((item) => {
-                        return (
-                            (!lineFormatted || item.line === lineFormatted) &&
-                            (!machineFormatted || item.machineName === machineFormatted) &&
-                            (!shiftFormatted || item.shift === shiftFormatted) &&
-                            (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                            (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                        );
-                    });
-        
-                    console.log("Filtered Data:", filteredData);
-        
-                    if (filteredData.length > 0) {
-                        // Sum up the 'actual' values
-                        const totalIdleTime = filteredData.reduce((sum, item) => sum + item.totalIdleTime, 0);
-                        const averageIdleTime = (totalIdleTime / filteredData.length).toFixed(2); 
-                        console.log("Average  Idle Time of the machine:", averageIdleTime);
-        
-                        return {
-                            type: "bot",
-                            text: `Average Idle Time  ${
-                                lineFormatted ? `for line ${lineFormatted} ` : ""
-                            }${
-                                machineFormatted ? `on machine ${machineFormatted} ` : ""
-                            }${
-                                shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                            }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageIdleTime}</b></i>.`,
-                        };
-                    } else {
-                        return {
-                            type: "bot",
-                            text: `No IdleTime data found for the specified criteria.`,
-                        };
-                    }
-                }
-        
-                // Extract query parameters for Cycletime.
-               const matchCy = normalizedQuery.match(/\b(cycle time)\b.*\b(for|where|at|in|fetch)?\b/i);
-        
-                if (matchCy) {
-        
-                    // Filter production data based on available query parameters
-                    const filteredData = productionData.filter((item) => {
-                        return (
-                            (!lineFormatted || item.line === lineFormatted) &&
-                            (!machineFormatted || item.machineName === machineFormatted) &&
-                            (!shiftFormatted || item.shift === shiftFormatted) &&
-                            (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                            (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                        );
-                    });
-        
-                    console.log("Filtered Data:", filteredData);
-        
-                    if (filteredData.length > 0) {
-                        // Sum up the 'actual' values
-                        const totalCycleTime = filteredData.reduce((sum, item) => sum + item.totalCycleTime, 0);
-                        const averageCycleTime = (totalCycleTime / filteredData.length).toFixed(2); 
-                        console.log("Average Cycle Time of the machine:", averageCycleTime);
-        
-                        return {
-                            type: "bot",
-                            text: `Average Cycle Time  ${
-                                lineFormatted ? `for line ${lineFormatted} ` : ""
-                            }${
-                                machineFormatted ? `on machine ${machineFormatted} ` : ""
-                            }${
-                                shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                            }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageCycleTime} %</b></i>.`,
-                        };
-                    } else {
-                        return {
-                            type: "bot",
-                            text: `No CycleTime data found for the specified criteria.`,
-                        };
-                    }
-                }
-            
-        
-                // Extract query parameters for partspercycle.
-               const matchPer = normalizedQuery.match(/\b(Parts Per Cycle)\b.*\b(for|where|at|in|fetch)?\b/i);
-        
-                if (matchPer) {        
-                    // Filter production data based on available query parameters
-                    const filteredData = productionData.filter((item) => {
-                        return (
-                            (!lineFormatted || item.line === lineFormatted) &&
-                            (!machineFormatted || item.machineName === machineFormatted) &&
-                            (!shiftFormatted || item.shift === shiftFormatted) &&
-                            (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                            (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                        );
-                    });
-        
-                    console.log("Filtered Data:", filteredData);
-        
-                    if (filteredData.length > 0) {
-                        // Sum up the 'actual' values
-                        const totalparts_percycle= filteredData.reduce((sum, item) => sum + item.parts_percycle, 0);
-                        const averagePartsPerCyc = (totalparts_percycle / filteredData.length).toFixed(2); 
-                        console.log("Parts Parts Percycle:", averagePartsPerCyc);
-        
-                        return {
-                            type: "bot",
-                            text: `Average Parts Percycle  ${
-                                lineFormatted ? `for line ${lineFormatted} ` : ""
-                            }${
-                                machineFormatted ? `on machine ${machineFormatted} ` : ""
-                            }${
-                                shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                            }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averagePartsPerCyc} %</b></i>.`,
-                        };
-                    } else {
-                        return {
-                            type: "bot",
-                            text: `No parts percycle data found for the specified criteria.`,
-                        };
-                    }
-                }
-        
-        
-                // Extract query parameters for ScheduledDownTime.
-               const matchscheduledDowntime = normalizedQuery.match(/\b(Scheduled)\b.*\b(for|where|at|in|fetch|downtime)?\b/i);
-        
-                if (matchscheduledDowntime) {
+                    (!formattedLogId || log.LogID === formattedLogId)
+                );
                 
-                console.log("Start Date:", formattedStartDate);
-                console.log("End Date:", formattedEndDate);
-                console.log("Line:", lineFormatted);
-                console.log("Machine:", machineFormatted);
-                console.log("Shift:", shiftFormatted);
-        
-                // Filter production data based on available query parameters
-                const filteredData = productionData.filter((item) => {
-                    return (
-                        (!lineFormatted || item.line === lineFormatted) &&
-                        (!machineFormatted || item.machineName === machineFormatted) &&
-                        (!shiftFormatted || item.shift === shiftFormatted) &&
-                        (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                        (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                    );
-                });
-        
-                console.log("Filtered Data:", filteredData);
-        
-                if (filteredData.length > 0) {
-                    // Sum up the 'actual' values
-                    const totalscheduledDowntime= filteredData.reduce((sum, item) => sum + item.scheduledDowntime, 0);
-                    // Ensure totalscheduledDowntime is a valid number and round it to two decimal places
-                    const averageSchTm = (totalscheduledDowntime / filteredData.length).toFixed(2); 
-        
-                    console.log("Average scheduled downtime of the machine:",averageSchTm);
-        
+                console.log("Filtered Logs:", filteredlog);
+            
+                if (filteredlog.length > 0) {
+                    const logDetails = filteredlog[0]; // Assuming LogID is unique, take the first match
+            
                     return {
                         type: "bot",
-                        text: `Average scheduledDowntime  ${
-                            lineFormatted ? `for line ${lineFormatted} ` : ""
-                        }${
-                            machineFormatted ? `on machine ${machineFormatted} ` : ""
-                        }${
-                            shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                        }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageSchTm} %</b></i>.`,
+                        text: `**Log Details**
+                        **Description:** ${logDetails.LogDescription}
+                        **Status:** ${logDetails.LogStatus}
+                        **Raised By:** ${logDetails.RaisedBy}
+                        **Raised On:** ${new Date(logDetails.RaisedOn).toLocaleString()}`,
                     };
                 } else {
                     return {
                         type: "bot",
-                        text: `No scheduledDowntime data found for the specified criteria.`,
+                        text: `No log found with LogID: ${formattedLogId} and LogType: ${formattedLogType}.`,
                     };
                 }
+            } else {
+                console.error("Query did not match the expected format.");
             }
-        
-                // Extract query parameters for ScheduledDownTime.
-               const matchDowntime = normalizedQuery.match(/\b(Actual)\b.*\b(for|where|at|in|fetch|downtime)?\b/i);
-        
-                if (matchDowntime) {
-                
-        
-                // Filter production data based on available query parameters
-                const filteredData = productionData.filter((item) => {
-                    return (
-                        (!lineFormatted || item.line === lineFormatted) &&
-                        (!machineFormatted || item.machineName === machineFormatted) &&
-                        (!shiftFormatted || item.shift === shiftFormatted) &&
-                        (!formattedStartDate || new Date(item.createdDate) >= new Date(formattedStartDate)) &&
-                        (!formattedEndDate || new Date(item.createdDate) <= new Date(formattedEndDate))
-                    );
-                });
-        
-                console.log("Filtered Data:", filteredData);
-        
-                if (filteredData.length > 0) {
-                    // Sum up the 'actual' values
-                    const totalDowntime= filteredData.reduce((sum, item) => sum + item.downTime, 0);
-                    const averageTtlDownTm = (totalDowntime / filteredData.length).toFixed(2); 
-                    console.log("Average actual downtime of the machine:", averageTtlDownTm);
-        
-                    return {
-                        type: "bot",
-                        text: `Average actual downtime  ${
-                            lineFormatted ? `for line ${lineFormatted} ` : ""
-                        }${
-                            machineFormatted ? `on machine ${machineFormatted} ` : ""
-                        }${
-                            shiftFormatted ? `during shift ${shiftFormatted} ` : ""
-                        }${formattedStartDate && formattedEndDate ? `from ${startDate} to ${endDate}` : ""} is <i><b>${averageTtlDownTm} %</b></i>.`,
-                    };
-                } else {
-                    return {
-                        type: "bot",
-                        text: `No Downtime data found for the specified criteria.`,
-                    };
-                }
-            }
-        
-
-            // const CreateQuery = "CREATE 🎫 LogType: Production WITH Description: dsgfd"; // Example query
-
-            // Extract LogType and Description using regex
-            //const CreateQuery = "CREATE 🎫 LogType: Production WITH Description: dsgfd"; // Example query
-
-            // Extract LogType and Description using regex
-            const createLogQuery = normalizedQuery.match(/CREATE 🎫 LogType:\s*(\w+)\s*WITH Description:\s*(.+)/i);
             
-            if (createLogQuery) {
-                const [, logType, logDescription] = createLogQuery;
+        
+            const updateLogQuery = normalizedQuery.match(
+                /UPDATE 🎫 LogType:\s*(\w+)\s*WITH LogId:\s*(\d+)\s*WITH Description:\s*(.+)\s*WITH LogStatus:\s*(.+)/i
+            );
             
-                // Generate current timestamp
-                const currentTimestamp = new Date().toISOString();
+            if (updateLogQuery) {
+                const [, logType, logId, logDescription, logStatus] = updateLogQuery;
             
-                // Generate a unique LogID
-                const logID = Math.floor(100000 + Math.random() * 900000); // Auto-generated 6-digit number
+                // Format extracted parameters
+                const formattedLogType = logType ? logType.toUpperCase() : null;
+                const formattedLogId = logId ? parseInt(logId, 10) : null;
+                const formattedLogDescription = logDescription ? logDescription.trim() : null;
+                const formattedLogStatus = logStatus ? logStatus.trim() : null;
+            
+                console.log("Extracted Parameters:");
+                console.log("Log Type:", formattedLogType);
+                console.log("Log ID:", formattedLogId);
+                console.log("New Description:", formattedLogDescription);
+                console.log("New Log Status:", formattedLogStatus);
             
                 // Prepare API request payload with default values
                 const payload = {
-                    LogID: logID, // Use generated LogID
-                    LogType: logType,
-                    LogCategory: "General", // Default category
-                    Priority: "Medium", // Default priority
-                    LogDescription: logDescription,
-                    LogStatus: "Open", // Default status
-                    RaisedBy: "System", // Default user
-                    RaisedOn: currentTimestamp, // Current date-time
-                    ResolvedBy: "Not Assigned", // Default value
-                    ResolvedOn: null, // Initially null
-                    Comments: "No comments", // Default comment
-                    IntimatedOn: currentTimestamp, // Current date-time
+                    LogID: formattedLogId,
+                    LogType: formattedLogType,
+                    LogDescription: formattedLogDescription,
+                    LogStatus: formattedLogStatus,
                 };
             
                 console.log("Payload for API:", payload);
             
-                // Make API call to insert data
-                fetch("http://localhost:5000/log", {
-                    method: "PUT",
+                // Make API call to update data
+                fetch("http://localhost:5000/update_log", {
+                    method: "PUT", // Using PATCH for updates
                     headers: {
                         "Content-Type": "application/json",
                     },
@@ -680,247 +757,84 @@ const IndxoChatbot = () => {
                     .then((data) => {
                         console.log("API Response:", data);
             
-                        // Bot response with LogID
-                        const botResponse = {
-                            type: "bot",
-                            text: `Log entry created successfully with LogID: ${logID}`,
-                        };
-            
-                        console.log("Bot Response:", botResponse);
-            
-
-                        
-                    })
-                    .catch((error) => {
-                        console.error("Error inserting log:", error);
                         return {
                             type: "bot",
-                            text: "Failed to create log entry.",
+                            text: `✅ Log entry updated successfully! \n🔹 **Log ID:** ${formattedLogId} \n📌 **Description:** ${formattedLogDescription} \n✅ **Status:** ${formattedLogStatus}`,
+                        };
+                    })
+                    .catch((error) => {
+                        console.error("Error updating log:", error);
+                        return {
+                            type: "bot",
+                            text: "❌ Failed to update log entry.",
                         };
                     });
             
-                    return {
-                        type: "bot",
-                        text: `Log entry created successfully with LogID: ${logID}`
-                    };
-            
-                } 
-            
-            
+                return {
+                    type: "bot",
+                    text: `✅ Log entry updated successfully! 
+                    **Log ID:** ${formattedLogId}
+                    **Description:** ${formattedLogDescription}
+                    **Status:** ${formattedLogStatus}`,
+                };
+            }
+        
+            const createReminderQuery = normalizedQuery.match(/⏰ reminderdate:\s*([\d-:T]+)\s*with remindertext:\s*(.+)/i);
 
-                const matchLogQuery = normalizedQuery.match(
-                    /VIEW 🎫 LogType:\s*(\w+)\s*WITH LogId:\s*(\d+)/i
-                );
-                
-                if (matchLogQuery) {
-                    const [, logType, logId] = matchLogQuery;
-                
-                    // Format extracted parameters
-                    const formattedLogType = logType ? logType.toUpperCase() : null;
-                    const formattedLogId = logId ? parseInt(logId, 10) : null;
-                
-                    console.log("Extracted Parameters:");
-                    console.log("Log Type:", formattedLogType);
-                    console.log("Log ID:", formattedLogId);
-                    console.log(logData)
-                    // Filter logs based on LogID and LogType
-                    const filteredlog = logData.filter((log) => 
-                        
-                        (!formattedLogId || log.LogID === formattedLogId)
-                    );
-                    
-                    console.log("Filtered Logs:", filteredlog);
-                
-                    if (filteredlog.length > 0) {
-                        const logDetails = filteredlog[0]; // Assuming LogID is unique, take the first match
-                
+            if (createReminderQuery) {
+                const [, reminderDate, reminderText] = createReminderQuery;
+
+                // Generate current timestamp
+                const currentTimestamp = new Date().toISOString();
+
+                // Generate a unique RemID
+                const reminderID = Math.floor(100000 + Math.random() * 900000); // Auto-generated 6-digit number
+
+                // Prepare API request payload with default values
+                const payload = {
+                    RemID: reminderID, // Unique ID
+                    RemDate: reminderDate,
+                    RemDesc: reminderText,
+                    CreatedBy: "System", // Default user
+                    CreatedOn: currentTimestamp, // Current timestamp
+                    status: "Pending", // Default status
+                };
+
+                console.log("Payload for API:", payload);
+
+                // Make API call to insert data
+                fetch("http://localhost:5000/reminder", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(payload),
+                })
+                    .then((response) => response.json())
+                    .then((data) => {
+                        console.log("API Response:", data);
+
+                        // Bot response with RemID
+                        const botResponse = {
+                            type: "bot",
+                            text: `Reminder created successfully with RemID: ${reminderID}`,
+                        };
+
+                        console.log("Bot Response:", botResponse);
+                    })
+                    .catch((error) => {
+                        console.error("Error inserting reminder:", error);
                         return {
                             type: "bot",
-                            text: `**Log Details**
-                            **Description:** ${logDetails.LogDescription}
-                            **Status:** ${logDetails.LogStatus}
-                            **Raised By:** ${logDetails.RaisedBy}
-                            **Raised On:** ${new Date(logDetails.RaisedOn).toLocaleString()}`,
+                            text: "Failed to create reminder.",
                         };
-                    } else {
-                        return {
-                            type: "bot",
-                            text: `No log found with LogID: ${formattedLogId} and LogType: ${formattedLogType}.`,
-                        };
-                    }
-                } else {
-                    console.error("Query did not match the expected format.");
-                }
-                
-            
-                const updateLogQuery = normalizedQuery.match(
-                    /UPDATE 🎫 LogType:\s*(\w+)\s*WITH LogId:\s*(\d+)\s*WITH Description:\s*(.+)\s*WITH LogStatus:\s*(.+)/i
-                );
-                
-                if (updateLogQuery) {
-                    const [, logType, logId, logDescription, logStatus] = updateLogQuery;
-                
-                    // Format extracted parameters
-                    const formattedLogType = logType ? logType.toUpperCase() : null;
-                    const formattedLogId = logId ? parseInt(logId, 10) : null;
-                    const formattedLogDescription = logDescription ? logDescription.trim() : null;
-                    const formattedLogStatus = logStatus ? logStatus.trim() : null;
-                
-                    console.log("Extracted Parameters:");
-                    console.log("Log Type:", formattedLogType);
-                    console.log("Log ID:", formattedLogId);
-                    console.log("New Description:", formattedLogDescription);
-                    console.log("New Log Status:", formattedLogStatus);
-                
-                    // Prepare API request payload with default values
-                    const payload = {
-                        LogID: formattedLogId,
-                        LogType: formattedLogType,
-                        LogDescription: formattedLogDescription,
-                        LogStatus: formattedLogStatus,
-                    };
-                
-                    console.log("Payload for API:", payload);
-                
-                    // Make API call to update data
-                    fetch("http://localhost:5000/update_log", {
-                        method: "PUT", // Using PATCH for updates
-                        headers: {
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify(payload),
-                    })
-                        .then((response) => response.json())
-                        .then((data) => {
-                            console.log("API Response:", data);
-                
-                            return {
-                                type: "bot",
-                                text: `✅ Log entry updated successfully! \n🔹 **Log ID:** ${formattedLogId} \n📌 **Description:** ${formattedLogDescription} \n✅ **Status:** ${formattedLogStatus}`,
-                            };
-                        })
-                        .catch((error) => {
-                            console.error("Error updating log:", error);
-                            return {
-                                type: "bot",
-                                text: "❌ Failed to update log entry.",
-                            };
-                        });
-                
-                    return {
-                        type: "bot",
-                        text: `✅ Log entry updated successfully! 
-                        **Log ID:** ${formattedLogId}
-                        **Description:** ${formattedLogDescription}
-                        **Status:** ${formattedLogStatus}`,
-                    };
-                }
-            
-                const createReminderQuery = normalizedQuery.match(/⏰ reminderdate:\s*([\d-:T]+)\s*with remindertext:\s*(.+)/i);
+                    });
 
-                if (createReminderQuery) {
-                    const [, reminderDate, reminderText] = createReminderQuery;
-
-                    // Generate current timestamp
-                    const currentTimestamp = new Date().toISOString();
-
-                    // Generate a unique RemID
-                    const reminderID = Math.floor(100000 + Math.random() * 900000); // Auto-generated 6-digit number
-
-                    // Prepare API request payload with default values
-                    const payload = {
-                        RemID: reminderID, // Unique ID
-                        RemDate: reminderDate,
-                        RemDesc: reminderText,
-                        CreatedBy: "System", // Default user
-                        CreatedOn: currentTimestamp, // Current timestamp
-                        status: "Pending", // Default status
-                    };
-
-                    console.log("Payload for API:", payload);
-
-                    // Make API call to insert data
-                    fetch("http://localhost:5000/reminder", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify(payload),
-                    })
-                        .then((response) => response.json())
-                        .then((data) => {
-                            console.log("API Response:", data);
-
-                            // Bot response with RemID
-                            const botResponse = {
-                                type: "bot",
-                                text: `Reminder created successfully with RemID: ${reminderID}`,
-                            };
-
-                            console.log("Bot Response:", botResponse);
-                        })
-                        .catch((error) => {
-                            console.error("Error inserting reminder:", error);
-                            return {
-                                type: "bot",
-                                text: "Failed to create reminder.",
-                            };
-                        });
-
-                    return {
-                        type: "bot",
-                        text: `Reminder created successfully with RemID: ${reminderID}`
-                    };
-                }
-
-            
-            
-
-
-            // // Match query with updated format
-            // const matchRemQuery = normalizedQuery.match(
-            //     /VIEW ⏰ (?:, machine: (\w+))?/i
-            // );
-
-            // if (matchRemQuery) {
-            //     const [, Range, machine] = matchRemQuery;
-
-            //     // Format extracted parameters
-            //     const formattedRange = Range ? Range.toLowerCase() : null;
-            //     const formattedMachine = machine ? machine.toUpperCase() : null;
-
-            //     console.log("Extracted Parameters:");
-            //     // console.log("Time Range:", formattedRange);
-            //     console.log("Machine:", formattedMachine);
-            //     console.log(dataRem)
-            //     // Filter logs based on extracted parameters
-            //     const filteredLogs = dataRem.filter((log) => {
-            //         return (
-            //             (!formattedMachine || log.machine_id === formattedMachine) // Match machine_id
-            //         );
-            //     });
-
-            //     console.log("Filtered Logs:", filteredLogs);
-
-            //     if (filteredLogs.length > 0) {
-            //         // Summarize or format the filtered data for the response
-            //         const logCount = filteredLogs.length;
-
-            //         return {
-            //             type: "bot",
-            //             text: `Found ${logCount} Remainder matching the criteria ${
-            //                 formattedRange ? `for time range: ${formattedRange}` : ""
-            //             } ${formattedMachine ? `on machine: ${formattedMachine}` : ""}.`,
-            //         };
-            //     } else {
-            //         return {
-            //             type: "bot",
-            //             text: `No logs found for the specified criteria.`,
-            //         };
-            //     }
-            // } else {
-            //     console.error("Query did not match the expected format.");
-            // }
+                return {
+                    type: "bot",
+                    text: `Reminder created successfully with RemID: ${reminderID}`
+                };
+            }
 
         
             const matchReminderQuery = normalizedQuery.match(/VIEW ⏰ ReminderId:\s*(\d+)/i);
@@ -935,11 +849,6 @@ const IndxoChatbot = () => {
                 console.log("Reminder ID:", formattedReminderId);
                 console.log(dataRem);
             
-                // // Filter reminders based on ReminderId
-                // const filteredReminder =dataRem.filter((reminder) => 
-                //     reminder.RemID === formattedReminderId
-                // );
-                
                 const filteredReminder = dataRem.filter((log) => 
                         
                     (!formattedReminderId || log.RemID === formattedReminderId)
@@ -1020,16 +929,6 @@ const IndxoChatbot = () => {
                         text: "Hello! How can I assist you with production data today?",
                     };
                 }
-
-                  // Handle the "Welcome" query
-                 
-                //   const likeRegex = normalizedQuery.match(/\b(liked message)\b.*\b(for|where|at|in|with)?\b/i);
-                //   if (likeRegex.test(normalizedQuery)) {
-                //       return {
-                //           type: "bot",
-                //           text: "Thanks for the feedback..",
-                //       };
-                //   }
 
                 const likeRegex = /liked message|disliked message/i;
                 if (likeRegex.test(normalizedQuery)) {
@@ -1198,220 +1097,438 @@ const IndxoChatbot = () => {
           };
 
 
+
     return (
         <>
+            <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600&display=swap');
+
+                * { box-sizing: border-box; }
+
+                .inx-window {
+                    font-family: 'DM Sans', sans-serif;
+                    display: flex;
+                    flex-direction: column;
+                    height: 100%;
+                    overflow: hidden;
+                }
+
+                /* Scrollbar */
+                .inx-body::-webkit-scrollbar { width: 3px; }
+                .inx-body::-webkit-scrollbar-track { background: transparent; }
+                .inx-body::-webkit-scrollbar-thumb { background: #00d9b8; border-radius: 3px; }
+
+                /* Message slide in */
+                @keyframes msgIn {
+                    from { opacity: 0; transform: translateY(12px); }
+                    to   { opacity: 1; transform: translateY(0); }
+                }
+                .inx-msg { animation: msgIn 0.24s cubic-bezier(0.22,1,0.36,1); }
+
+                /* Mic pulse */
+                @keyframes micPulse {
+                    0%,100% { box-shadow: 0 0 0 0 rgba(255,70,70,0.5); }
+                    50%     { box-shadow: 0 0 0 9px rgba(255,70,70,0); }
+                }
+                .inx-mic-on { animation: micPulse 1.1s infinite; }
+
+                /* Shimmer accent */
+                @keyframes shimmer {
+                    0%   { background-position: -300% center; }
+                    100% { background-position:  300% center; }
+                }
+                .inx-shimmer {
+                    height: 2px;
+                    background: linear-gradient(90deg, #005c50, #00d9b8, #00fff0, #00d9b8, #005c50);
+                    background-size: 300% auto;
+                    animation: shimmer 3.5s linear infinite;
+                    flex-shrink: 0;
+                }
+
+                /* Send hover */
+                .inx-send { transition: all 0.2s; }
+                .inx-send:hover {
+                    transform: scale(1.08) !important;
+                    box-shadow: 0 0 20px rgba(0,217,184,0.7) !important;
+                }
+
+                /* Input focus */
+                .inx-input:focus {
+                    outline: none;
+                    border-color: #00d9b8 !important;
+                    box-shadow: 0 0 0 3px rgba(0,217,184,0.18);
+                }
+
+                /* Feedback btns */
+                .inx-fb { transition: transform 0.15s; }
+                .inx-fb:hover { transform: scale(1.22); }
+
+                /* Nav tab */
+                .inx-tab { transition: all 0.18s; border-top: 2px solid transparent; }
+                .inx-tab:hover { background: rgba(0,217,184,0.1) !important; }
+                .inx-tab:hover .inx-tab-icon,
+                .inx-tab:hover .inx-tab-lbl { color: #00d9b8 !important; }
+                .inx-tab-active {
+                    background: rgba(0,217,184,0.12) !important;
+                    border-top: 2px solid #00d9b8 !important;
+                }
+                .inx-tab-active .inx-tab-icon,
+                .inx-tab-active .inx-tab-lbl { color: #00d9b8 !important; }
+
+                /* Refresh spin on hover */
+                .inx-refresh { transition: all 0.2s; }
+                .inx-refresh:hover { transform: rotate(180deg) scale(1.1); background: rgba(0,217,184,0.25) !important; }
+
+                /* Expand button */
+                .inx-expand { transition: all 0.2s; }
+                .inx-expand:hover { background: rgba(0,217,184,0.28) !important; transform: scale(1.1); }
+            `}</style>
 
             <div>
-                {/* Floating Button */}
-                <div className="relative">
-                    {/* <img
-                        src={IMhover}
-                        alt="Hover Image"
-                        className="fixed bottom-6 right-8 bg-teal-700 flex items-center justify-center text-white"
-                    /> */}
-                    <ChatBubbleButton 
-                    isOpen={isOpen} 
-                    setIsOpen={setIsOpen} 
-                    Msg={Msg} 
-                    />
-                                                           
-                </div>
-                {/* Chatbot Window */}
+                {/* ── FLOATING CHAT TRIGGER ─────────────────────────────── */}
+                <ChatBubbleButton isOpen={isOpen} setIsOpen={setIsOpen} Msg={Msg} />
+
+                {/* ── CHAT WINDOW ───────────────────────────────────────── */}
+                {/* FIX 1: {isOpen && ...} eliminates the black ghost bar before opening */}
+                {isOpen && (
                 <div
-                    className={`fixed bottom-0 right-0 w-full sm:w-[500px] h-[700px] bg-white rounded-t-lg shadow-lg transition-transform transform ${isOpen ? 'translate-y-0' : 'translate-y-full'
-                        }`}
-                    >
-                    {/* Header */}
-                    <div
-                        className="p-4 flex items-center justify-between text-white"
-                        style={{
-                            background: 'linear-gradient(to right, rgb(19, 42, 52), #01708c, #013752, #01445e, #01708c)',
-                        }}
-                    >
-                        <div className="flex items-center space-x-4">
-                            <Menu className="w-6 h-6" onClick={toggleMenu} />
-                            {/* <Home className="w-6 h-6" /> */}                            
-                            <div className="flex items-center space-x-2">
-                            <img src={logo} alt="ChatBot Logo" className="chat-logo w-30 h-10" />
-                            <span className="font-bold text-xl font-serif">
-                                <span className="text-yellow-400 text-4xl font-Ubuntu">AI</span>
-                            </span>
-                            </div>
-                            
-                        </div>
-                        <div className="flex items-center space-x-2">
-                        <RefreshCcw className="w-6 h-6 cursor-pointer" onClick={handleRefresh} />
-                        <button
-                            onClick={() => setIsOpen(false)}
-                            className="text-white hover:text-gray-300 focus:outline-none"
-                        >
-                            <Minimize2 className="w-6 h-6" />
-                            {/* <img src={logo} alt="ChatBot Logo" className="chat-logo w-20 h-20" /> */}
-                        </button>
-                        </div>
-                    </div>
+                    style={{
+                        position: 'fixed',
+                        bottom: 0,
+                        right: 0,
+                        width:  isExpanded ? '50vw'  : '500px',
+                        height: isExpanded ? 'calc(100vh - 80px)' : '700px',
+                        maxHeight: 'calc(100vh - 80px)',
+                        borderRadius: '20px 20px 0 0',
+                        overflow: 'hidden',
+                        zIndex: 997,
+                        boxShadow: '0 -10px 50px rgba(0,0,0,0.45), 0 0 0 1px rgba(0,217,184,0.14)',
+                        transition: 'width 0.32s cubic-bezier(0.22,1,0.36,1), height 0.32s cubic-bezier(0.22,1,0.36,1)',
+                    }}
+                >
+                    <div className="inx-window">
 
-                    {/* Menu Bar - Only visible when menuOpen is true */}
-                    {menuOpen && (
-                        <div className="bg-cyan-200 text-white-700 flex justify-around py-0.5">
-                            <div className="flex flex-col items-center cursor-pointer" onClick={() => handleMenuOptionClick('Production')}>
-                                <Grid className="w-6 h-6" />
-                                <span className="text-sm">PRODUCTION</span>
-                            </div>
-                            <div className="flex flex-col items-center cursor-pointer" onClick={() => handleMenuOptionClick('Machine')}>
-                                <Cpu className="w-6 h-6" />
-                                <span className="text-sm">MACHINE</span>
-                            </div>
-                            <div className="flex flex-col items-center cursor-pointer" onClick={() => handleMenuOptionClick('Products')}>
-                                <Package className="w-6 h-6" />
-                                <span className="text-sm">PRODUCTS</span>
-                            </div>
-                            <div className="flex flex-col items-center cursor-pointer" onClick={() => handleMenuOptionClick('Log')}>
-                                <Activity className="w-6 h-6" />
-                                <span className="text-sm">LOG</span>
-                            </div>
-                            <div className="flex flex-col items-center cursor-pointer" onClick={() => handleMenuOptionClick('Reminder')}>
-                                <FileText className="w-6 h-6" />
-                                <span className="text-sm">REMINDER</span>
-                            </div>
-
-                        </div>
-                        
-                    )}
-
-                        <div className="p-4">
-                            {/* Conditionally render DataTable only if menuOpen is false */}
-                            {!menuOpen && showTable && (
-                                <DataTableNew 
-                                    selectedOption={selectedOption}
-                                    onFetchData={() => console.log('Data fetched')}
-                                    handleSendMessage={handleSendMessage} // Pass to DataTable
-                                />
-                            )}
-                        </div>
-                    {/* Chat Body */}
-                    
-                    <div
-                        className="p-4 overflow-auto"
-                        style={{
-                            flex: 1,
-                            maxHeight: '430px', // Increased height for better view
-                            backgroundColor: 'white', // Plain white background for body
-                        }}
-                    >
-                        {messages.map((message, index) => (
-                            <div key={index} className={`mb-3 flex items-center ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                                {message.type === 'bot' && (
-                                    <div className="mr-2 w-8 h-8 bg-cyan-700 rounded-full flex items-center justify-center">
-                                        <Brain className="w-5 h-5 text-white" />
+                        {/* ══ HEADER ════════════════════════════════════════ */}
+                        <div style={{ flexShrink: 0 }}>
+                            <div style={{
+                                background: 'linear-gradient(160deg, #141414 0%, #2a2a2a 50%, #1a1a1a 100%)',
+                                padding: '14px 20px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                            }}>
+                                {/* Left: logo + ONLINE badge */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                                    <img
+                                        src={logo}
+                                        alt="Logo"
+                                        style={{ height: 44, width: 'auto', filter: 'drop-shadow(0 0 10px rgba(0,217,184,0.3))' }}
+                                    />
+                                    <div style={{
+                                        display: 'flex', alignItems: 'center', gap: 6,
+                                        background: 'rgba(0,217,184,0.1)',
+                                        border: '1px solid rgba(0,217,184,0.28)',
+                                        borderRadius: 20, padding: '4px 12px',
+                                    }}>
+                                        <div style={{
+                                            width: 7, height: 7, borderRadius: '50%',
+                                            background: '#00d9b8',
+                                            boxShadow: '0 0 8px #00d9b8',
+                                        }} />
+                                        <span style={{
+                                            fontSize: 11, color: '#00d9b8',
+                                            fontFamily: "'Rajdhani', sans-serif",
+                                            fontWeight: 700, letterSpacing: 2,
+                                        }}>ONLINE</span>
                                     </div>
-                                )}
+                                </div>
 
+                                {/* Right: Refresh + Expand/Minimize */}
+                                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                                    <button
+                                        className="inx-refresh"
+                                        onClick={handleRefresh}
+                                        title="Reset chat"
+                                        style={{
+                                            width: 34, height: 34, borderRadius: '50%',
+                                            border: '1px solid rgba(0,217,184,0.3)',
+                                            background: 'rgba(0,217,184,0.08)',
+                                            color: '#00d9b8', cursor: 'pointer',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        }}
+                                    >
+                                        <RefreshCcw size={16} />
+                                    </button>
+
+                                    {/* EXPAND / MINIMIZE TOGGLE */}
+                                    <button
+                                        className="inx-expand"
+                                        onClick={() => setIsExpanded(prev => !prev)}
+                                        title={isExpanded ? "Minimize" : "Expand to half screen"}
+                                        style={{
+                                            width: 34, height: 34, borderRadius: '50%',
+                                            border: `1px solid ${isExpanded ? '#00d9b8' : 'rgba(0,217,184,0.3)'}`,
+                                            background: isExpanded ? 'rgba(0,217,184,0.22)' : 'rgba(0,217,184,0.08)',
+                                            color: '#00d9b8', cursor: 'pointer',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        }}
+                                    >
+                                        {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="inx-shimmer" />
+                        </div>
+
+
+                        {/* ══ DATA TABLE AREA ═══════════════════════════════ */}
+                        {showTable && selectedOption && (
+                            <div style={{
+                                background: '#f0f2f5',
+                                borderBottom: '1px solid #dde0e5',
+                                maxHeight: isExpanded ? 340 : 230,
+                                overflowY: 'auto',
+                                flexShrink: 0,
+                                transition: 'max-height 0.32s ease',
+                            }}>
+                                <div style={{ padding: '10px 14px' }}>
+                                    <DataTableNew
+                                        selectedOption={selectedOption}
+                                        onFetchData={() => console.log('Data fetched')}
+                                        handleSendMessage={handleSendMessage}
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        {/* ══ CHAT BODY ═════════════════════════════════════ */}
+                        <div
+                            className="inx-body"
+                            style={{
+                                flex: 1,
+                                overflowY: 'auto',
+                                padding: '16px 16px 10px',
+                                background: '#eef0f4',
+                                minHeight: 0,
+                            }}
+                        >
+                            {messages.map((message, index) => (
                                 <div
-                                    className={`inline-block p-2 rounded-lg ${message.type === "user" ? "bg-gray-200 text-white-700" : "bg-cyan-700 text-white"}`}
+                                    key={index}
+                                    className="inx-msg"
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'flex-end',
+                                        marginBottom: 14,
+                                        justifyContent: message.type === 'user' ? 'flex-end' : 'flex-start',
+                                    }}
                                 >
-                                    {/* {message.text} */}
-                                    <div dangerouslySetInnerHTML={{ __html: message.text }} />
-                                    {message.imageUrl && (
-                                        <img 
-                                            src={FanucImage1}
-                                            alt="RoboDrill Machine"
-                                            className="w-full max-w-md mx-auto rounded-lg shadow-lg"
-                                        />
+                                    {/* Bot avatar */}
+                                    {message.type === 'bot' && (
+                                        <div style={{
+                                            width: 34, height: 34, borderRadius: '50%',
+                                            background: 'linear-gradient(135deg, #00957e, #00d9b8)',
+                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                            marginRight: 9, flexShrink: 0,
+                                            boxShadow: '0 3px 10px rgba(0,217,184,0.45)',
+                                        }}>
+                                            <Brain size={17} color="#fff" />
+                                        </div>
+                                    )}
+
+                                    {/* Bubble */}
+                                    <div style={{
+                                        maxWidth: isExpanded ? '58%' : '72%',
+                                        padding: '11px 16px',
+                                        borderRadius: message.type === 'user'
+                                            ? '18px 18px 4px 18px'
+                                            : '18px 18px 18px 4px',
+                                        background: message.type === 'user'
+                                            ? '#ffffff'
+                                            : 'linear-gradient(140deg, #007a66 0%, #00b89c 100%)',
+                                        color: message.type === 'user' ? '#1a1a1a' : '#fff',
+                                        fontSize: 14,
+                                        lineHeight: 1.6,
+                                        fontWeight: message.type === 'user' ? 400 : 400,
+                                        boxShadow: message.type === 'user'
+                                            ? '0 2px 8px rgba(0, 0, 0, 0.1)'
+                                            : '0 4px 16px rgba(0,160,130,0.4)',
+                                        border: message.type === 'user' ? '1px solid #e0e3e8' : 'none',
+                                        transition: 'max-width 0.3s ease',
+                                    }}>
+                                        <div dangerouslySetInnerHTML={{ __html: message.text }} />
+
+                                        {message.imageUrl && (
+                                            <img src={FanucImage1} alt="Machine" style={{
+                                                width: '100%', maxWidth: 300,
+                                                borderRadius: 10, marginTop: 10,
+                                                boxShadow: '0 3px 12px rgba(0,0,0,0.18)',
+                                            }} />
                                         )}
 
-                                    {/* Render the date and time */}
-                                   <div className={`text-xs mt-1 ${
-                                    message.type === 'user' 
-                                        ? 'text-gray-500' 
-                                        : 'text-gray-200'
-                                    }`}>
-                                    {formatDate(message.timestamp)}
-                                    
-                                    
-                                    {/* Add Like/Dislike icons for bot messages */}
+                                        {/* Timestamp + feedback row */}
+                                        <div style={{ marginTop: 7, fontSize: 11, opacity: 0.72 }}>
+                                            {formatDate(message.timestamp)}
+                                            {message.type === 'bot' && (
+                                                <div style={{ display: 'flex', gap: 7, marginTop: 6, alignItems: 'center' }}>
+                                                    <button className="inx-fb" onClick={() => handleLike(message.id)}
+                                                        style={{ width: 26, height: 26, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.15)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                                        onMouseEnter={e => { e.currentTarget.style.background='rgba(255,255,255,0.9)'; e.currentTarget.style.color='#007a66'; }}
+                                                        onMouseLeave={e => { e.currentTarget.style.background='rgba(255,255,255,0.15)'; e.currentTarget.style.color='#fff'; }}>
+                                                        <ThumbsUp size={13} />
+                                                    </button>
+                                                    <button className="inx-fb" onClick={() => handleDislike(message.id)}
+                                                        style={{ width: 26, height: 26, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.15)', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                                        onMouseEnter={e => { e.currentTarget.style.background='rgba(255,80,80,0.85)'; e.currentTarget.style.borderColor='transparent'; }}
+                                                        onMouseLeave={e => { e.currentTarget.style.background='rgba(255,255,255,0.15)'; e.currentTarget.style.borderColor='rgba(255,255,255,0.4)'; }}>
+                                                        <ThumbsDown size={13} />
+                                                    </button>
+                                                    <WhatsAppShare message={message.text} phoneNumber="+919900028978" />
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* TTS btn */}
                                     {message.type === 'bot' && (
-                                        <div className="flex mt-2 space-x-2">
-                                            <button
-                                                className="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-full text-black hover:bg-green-300"
-                                                onClick={() => handleLike(message.id)}
-                                            >
-                                                <ThumbsUp className="w-4 h-4" />
-                                            </button>
-                                            
-                                            <button
-                                                className="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-full text-black hover:bg-red-300"
-                                                onClick={() => handleDislike(message.id)}
-                                            >
-                                                <ThumbsDown className="w-4 h-4" />
-                                            </button>
-                                            <WhatsAppShare 
-                                                message={message.text }
-                                                phoneNumber="+919900028978"
-                                                />
+                                        <button onClick={() => handleSpeech(message.text)} title="Read aloud"
+                                            style={{ width: 30, height: 30, borderRadius: '50%', background: 'rgba(0,185,155,0.18)', border: '1px solid rgba(0,217,184,0.4)', color: '#00d9b8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', marginLeft: 7, flexShrink: 0, transition: 'all 0.2s' }}
+                                            onMouseEnter={e => e.currentTarget.style.background='rgba(0,185,155,0.38)'}
+                                            onMouseLeave={e => e.currentTarget.style.background='rgba(0,185,155,0.18)'}>
+                                            <Volume2 size={14} />
+                                        </button>
+                                    )}
+
+                                    {/* User avatar */}
+                                    {message.type === 'user' && (
+                                        <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#d0d4dc', display: 'flex', alignItems: 'center', justifyContent: 'center', marginLeft: 9, flexShrink: 0 }}>
+                                            <UserCog size={16} color="#444" />
                                         </div>
                                     )}
                                 </div>
-                                </div>
-                                {message.type === 'bot' && (
-                                    <button
-                                        className="ml-2 w-8 h-8 bg-cyan-700 rounded-full flex items-center justify-center text-white"
-                                        onClick={() => handleSpeech(message.text)}
-                                    >
-                                        <Volume2 className="w-5 h-5" />
-                                    </button>
-                                )}
-                                {message.type === 'user' && (
-                                    <div className="ml-2 w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
-                                        <UserCog className="w-5 h-5 text-black" />
-                                    </div>
-                                )}
-                            </div>
-                        ))}
-                       
-                         
-                        <div ref={messagesEndRef} />
-                    </div>
-                    {/* Footer */}
-                    <div
-                        className="p-1 text-white fixed bottom-0 w-full sm:w-[500px]"
-                        style={{
-                            background: 'linear-gradient(to right, rgb(19, 42, 52), #01708c, #013752, #01445e, #01708c)',
-                        }}
-                    >
-                        <div className="flex items-center">
-                            <input
-                                type="text"
-                                value={input}
-                                onChange={(e) => setInput(e.target.value)}
-                                onKeyDown={handleKeyPress}
-                                placeholder="Type your message..."
-                                className="flex-1 rounded-full px-4 py-1.5 focus:outline-none text-black text-sm mr-2"
-                            />
-                            <button
-                                onClick={() => handleSendMessage(input)}
-                                className="w-10 h-10 bg-white rounded-full flex items-center justify-center hover:bg-teal-500"
-                            >
-                                <Send className="w-5 h-5 text-teal-800" />
-                            </button>
-                            <button
-                                onClick={handleVoiceInput}
-                                className={`w-10 h-10 bg-white rounded-full hover:bg-teal-500 flex items-center justify-center ml-2 ${isListening ? 'text-red-500' : 'text-teal-800'
-                                    }`}
-                            >
-                                {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-                            </button>
+                            ))}
+                            <div ref={messagesEndRef} />
                         </div>
-                        <div className="text-center mt-0.5">
-                            {/* <span className="text-sm">Powered by INDXO AI </span> */}
-                            <span className="text-sm">Powered by
-                                <span className="text-yellow-400  font-Ubuntu"><i><b> INDXO AI</b> </i></span>
 
-                            </span>
+                        {/* ══ INPUT AREA ════════════════════════════════════ */}
+                        <div style={{
+                            background: 'linear-gradient(160deg, #141414 0%, #282828 100%)',
+                            padding: '12px 16px 10px',
+                            borderTop: '1px solid rgba(0,217,184,0.2)',
+                            flexShrink: 0,
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                                <input
+                                    className="inx-input"
+                                    type="text"
+                                    value={input}
+                                    onChange={e => setInput(e.target.value)}
+                                    onKeyDown={handleKeyPress}
+                                    placeholder="Ask me anything..."
+                                    style={{
+                                        flex: 1,
+                                        borderRadius: 26,
+                                        border: '1px solid rgba(0,217,184,0.32)',
+                                        padding: '10px 20px',
+                                        fontSize: 14,
+                                        background: 'rgba(255,255,255,0.97)',
+                                        color: '#111',
+                                        fontFamily: "'DM Sans', sans-serif",
+                                        transition: 'all 0.2s',
+                                    }}
+                                />
+                                <button
+                                    className="inx-send"
+                                    onClick={() => handleSendMessage(input)}
+                                    style={{
+                                        width: 42, height: 42, borderRadius: '50%',
+                                        background: 'linear-gradient(135deg, #00b89c, #00d9b8)',
+                                        border: 'none', color: '#fff', cursor: 'pointer',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        flexShrink: 0,
+                                        boxShadow: '0 3px 14px rgba(0,217,184,0.5)',
+                                    }}
+                                >
+                                    <Send size={18} />
+                                </button>
+                                <button
+                                    onClick={handleVoiceInput}
+                                    className={isListening ? 'inx-mic-on' : ''}
+                                    style={{
+                                        width: 42, height: 42, borderRadius: '50%',
+                                        border: isListening ? '1px solid rgba(255,70,70,0.6)' : '1px solid rgba(255,255,255,0.14)',
+                                        background: isListening ? 'rgba(255,70,70,0.15)' : 'rgba(255,255,255,0.07)',
+                                        color: isListening ? '#ff4646' : '#888',
+                                        cursor: 'pointer',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        flexShrink: 0, transition: 'all 0.2s',
+                                    }}
+                                >
+                                    {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+                                </button>
+                            </div>
+                            <div style={{ textAlign: 'center', marginTop: 6, fontSize: 11, color: '#4a4a4a', letterSpacing: 0.8 }}>
+                                 &nbsp;
+                                <span style={{ color: '#00d9b8', fontFamily: "'Rajdhani', sans-serif", fontWeight: 700, letterSpacing: 2, fontSize: 12 }}></span>
+                            </div>
                         </div>
+
+                        {/* ══ BOTTOM NAV ════════════════════════════════════ */}
+                        {/* paddingRight: 80px leaves space so FAB (right:0, 62px wide) never overlaps */}
+                        <div style={{
+                            background: '#111111',
+                            borderTop: '1px solid rgba(0,217,184,0.14)',
+                            display: 'flex',
+                            flexShrink: 0,
+                            paddingRight: 80,   /* ← key fix: reserve space for the FAB button */
+                        }}>
+                            {[
+                                { key: 'Production', icon: <Grid size={18} />,     label: 'PRODUCTION' },
+                                { key: 'Machine',    icon: <Cpu size={18} />,      label: 'MACHINE' },
+                                { key: 'Products',   icon: <Package size={18} />,  label: 'PRODUCTS' },
+                                { key: 'Log',        icon: <Activity size={18} />, label: 'LOG' },
+                                { key: 'Reminder',   icon: <FileText size={18} />, label: 'REMINDER' },
+                            ].map(item => {
+                                const isActive = selectedOption === item.key && showTable;
+                                return (
+                                    <button
+                                        key={item.key}
+                                        className={`inx-tab ${isActive ? 'inx-tab-active' : ''}`}
+                                        onClick={() => handleMenuOptionClick(item.key)}
+                                        style={{
+                                            flex: 1,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: 4,
+                                            padding: '9px 2px 7px',
+                                            border: 'none',
+                                            background: isActive ? 'rgba(0,217,184,0.12)' : 'transparent',
+                                            borderTop: isActive ? '2px solid #00d9b8' : '2px solid transparent',
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        <div className="inx-tab-icon" style={{ color: isActive ? '#00d9b8' : '#555' }}>
+                                            {item.icon}
+                                        </div>
+                                        <span className="inx-tab-lbl" style={{
+                                            fontSize: 9,
+                                            fontFamily: "'Rajdhani', sans-serif",
+                                            fontWeight: 700,
+                                            letterSpacing: '1px',
+                                            color: isActive ? '#00d9b8' : '#555',
+                                        }}>
+                                            {item.label}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
                     </div>
                 </div>
-
+                )}
             </div>
         </>
     );
