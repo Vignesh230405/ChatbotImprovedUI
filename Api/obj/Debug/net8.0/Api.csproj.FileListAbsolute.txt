@@ -681,6 +681,7 @@ C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Api.deps.json
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Api.runtimeconfig.json
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Api.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Api.pdb
+C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\DnsClient.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Humanizer.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Microsoft.AspNetCore.JsonPatch.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Microsoft.AspNetCore.Mvc.NewtonsoftJson.dll
@@ -696,11 +697,15 @@ C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Microsoft.EntityF
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Microsoft.EntityFrameworkCore.Relational.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Microsoft.Extensions.DependencyModel.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Microsoft.OpenApi.dll
+C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\MongoDB.Bson.dll
+C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\MongoDB.Driver.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Mono.TextTemplating.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Newtonsoft.Json.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Newtonsoft.Json.Bson.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Npgsql.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Npgsql.EntityFrameworkCore.PostgreSQL.dll
+C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\SharpCompress.dll
+C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Snappier.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Swashbuckle.AspNetCore.Swagger.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerGen.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\Swashbuckle.AspNetCore.SwaggerUI.dll
@@ -710,6 +715,7 @@ C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\System.Compositio
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\System.Composition.Hosting.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\System.Composition.Runtime.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\System.Composition.TypedParts.dll
+C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\ZstdSharp.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\cs\Microsoft.CodeAnalysis.resources.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\de\Microsoft.CodeAnalysis.resources.dll
 C:\Users\Vignesh\OneDrive\Desktop\Proj123\Api\bin\Debug\net8.0\es\Microsoft.CodeAnalysis.resources.dll

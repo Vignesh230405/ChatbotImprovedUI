@@ -125,9 +125,43 @@ const IndxoChatbot = () => {
         const textl=`Disliked message`
         handleSendMessage(textl)
     };
+   const fetchMongoMetric = async (params) => {
+    try {
+        const queryParams = { metric: params.metric };
+        if (params.startDate) queryParams.startDate = params.startDate;
+        if (params.endDate)   queryParams.endDate   = params.endDate;
+        if (params.line)      queryParams.line      = params.line;
+        if (params.machine)   queryParams.machine   = params.machine;
+        if (params.shift)     queryParams.shift     = params.shift;
+
+        const query = new URLSearchParams(queryParams);
+        const res = await fetch(`http://localhost:5000/api/machine/metric?${query}`);
+        if (!res.ok) return null;
+
+        const data = await res.json();
+
+        // ✅ Same fix — raw scalar returned directly
+        if (data === null || data === undefined) return "N/A";
+
+        if (typeof data === "boolean")
+            return data ? "Running ✅" : "Stopped 🔴";
+
+        if (typeof data === "string") {
+            if (data.toLowerCase() === "running") return "Running ✅";
+            if (data.toLowerCase() === "stopped") return "Stopped 🔴";
+            return data;
+        }
+
+        return data;
+
+    } catch (err) {
+        console.error("Mongo fetch error:", err);
+        return null;
+    }
+};
 
    
-    const DetectIntent = (query) => {
+    const DetectIntent =  async (query) => {
         console.log("Production Data Intent:", productionData);
 
         const normalizedQuery = query.toLowerCase().trim();
@@ -143,11 +177,12 @@ const IndxoChatbot = () => {
         console.log("Normialized",normalizedQuery)
         // Updated regex pattern to handle parameters with 'and' between them
         // Create separate regex patterns for each parameter
-        const startDatePattern = /startdate:?\s*([\d-]+)/i;
-        const endDatePattern = /enddate:?\s*([\d-]+)/i;
-        const linePattern = /line:?\s*([\w-]+)/i;
-        const machinePattern = /machine:?\s*([\w-]+)/i;
-        const shiftPattern = /shift:?\s*([\w-]+)/i;
+        // ADD these alongside existing patterns
+const startDatePattern = /(?:startdate:?\s*|from\s+)([\d-]+)/i;
+const endDatePattern   = /(?:enddate:?\s*|to\s+)([\d-]+)/i;
+const linePattern      = /(?:line:?\s*)([\w-]+)/i;
+const machinePattern   = /(?:machine:?\s*)([\w-]+)/i;
+const shiftPattern     = /(?:shift:?\s*)([\w-]+)/i;
         
         const startDateMatch = normalizedQuery.match(startDatePattern);
         const endDateMatch = normalizedQuery.match(endDatePattern);
@@ -383,7 +418,7 @@ const IndxoChatbot = () => {
                };
            }
        }
-    
+    /* POSTGRE IMPLEMENTATION 
        // Extract query parameters for idletime.
        const matchID = normalizedQuery.match(/\b(IdleTime)\b.*\b(for|where|at|in|fetch)?\b/i);
     
@@ -603,6 +638,175 @@ const IndxoChatbot = () => {
             };
         }
     }
+        */
+       const buildContextText = () => {
+    return `${
+        lineFormatted ? `for line ${lineFormatted} ` : ""
+    }${
+        machineFormatted ? `on machine ${machineFormatted} ` : ""
+    }${
+        shiftFormatted ? `during shift ${shiftFormatted} ` : ""
+    }${
+        formattedStartDate && formattedEndDate
+            ? `from ${startDate} to ${endDate}`
+            : ""
+    }`;
+};
+       //Mongo Idle Time
+      const matchID = normalizedQuery.match(/\b(IdleTime|Idle Time)\b/i);
+
+if (matchID) {
+    const value = await fetchMongoMetric({
+        metric: "idletime",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Average Idle Time ${buildContextText()} is <b>${value}</b>.`
+            : `No IdleTime data found ${buildContextText()}.`
+    };
+}
+const matchCycle = normalizedQuery.match(/\b(CycleTime|Cycle Time)\b/i);
+
+if (matchCycle) {
+    const value = await fetchMongoMetric({
+        metric: "cycletime",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Average Cycle Time ${buildContextText()} is <b>${value}</b>.`
+            : `No CycleTime data found ${buildContextText()}.`
+    };
+}
+const matchDown = normalizedQuery.match(/\b(DownTime|Down Time|Actual)\b/i);
+
+if (matchDown) {
+    const value = await fetchMongoMetric({
+        metric: "actualdowntime",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Total Actual Downtime ${buildContextText()} is <b>${value}</b>.`
+            : `No Downtime data found ${buildContextText()}.`
+    };
+}
+const matchScheduled = normalizedQuery.match(/\b(ScheduledDowntime|Scheduled Downtime|Scheduled)\b/i);
+
+if (matchScheduled) {
+    const value = await fetchMongoMetric({
+        metric: "scheduleddowntime",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Scheduled Downtime ${buildContextText()} is <b>${value}</b>.`
+            : `No Scheduled Downtime data found ${buildContextText()}.`
+    };
+}
+const matchAvailable = normalizedQuery.match(/\b(AvailableTime|Available Time)\b/i);
+
+if (matchAvailable) {
+    const value = await fetchMongoMetric({
+        metric: "availabletime",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Available Time ${buildContextText()} is <b>${value}</b>.`
+            : `No Available Time data found ${buildContextText()}.`
+    };
+}
+const matchProduction = normalizedQuery.match(/\b(ProductionTime|Production Time)\b/i);
+
+
+if (matchProduction) {
+    const value = await fetchMongoMetric({
+        metric: "productiontime",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Production Time ${buildContextText()} is <b>${value}</b>.`
+            : `No Production Time data found ${buildContextText()}.`
+    };
+}
+const matchParts = normalizedQuery.match(/\b(PartsPerCycle|Parts Per Cycle)\b/i);
+
+
+if (matchParts) {
+    const value = await fetchMongoMetric({
+        metric: "partspercycle",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Average Parts Per Cycle ${buildContextText()} is <b>${value}</b>.`
+            : `No Parts Per Cycle data found ${buildContextText()}.`
+    };
+}
+const matchStatus = normalizedQuery.match(/\b(Status|Machine Status)\b/i);
+
+if (matchStatus) {
+    const value = await fetchMongoMetric({
+        metric: "machinestatus",
+        startDate: formattedStartDate,
+        endDate: formattedEndDate,
+        line: lineFormatted,
+        machine: machineFormatted,
+        shift: shiftFormatted
+    });
+
+    return {
+        type: "bot",
+        text: value
+            ? `Machine ${buildContextText()} is <b>${value}</b>.`
+            : `No status data found ${buildContextText()}.`
+    };
+}
     
 
         const createLogQuery = normalizedQuery.match(/CREATE 🎫 LogType:\s*(\w+)\s*WITH Description:\s*(.+)/i);
@@ -982,18 +1186,30 @@ const IndxoChatbot = () => {
     }, []);
 
 
-    const handleSendMessage = (text) => {
-        console.log(text);
-        if (!text.trim()) return;
+ const handleSendMessage = async (msg) => {
 
-        const userMessage = { type: "user", text };
-        //const botResponse = processQuery(text);
-        const botResponse = DetectIntent(text);
-        //console.log('check');
-        console.log(botResponse);
-        setMessages((prev) => [...prev, userMessage, botResponse]);
-        setInput("");
-    };
+    // ✅ CASE 1: message object (from DataTableNew)
+    if (typeof msg === "object") {
+        setMessages(prev => [...prev, msg]);
+        return;
+    }
+
+    // ✅ CASE 2: empty string guard
+    if (!msg.trim()) return;
+
+    // ✅ CASE 3: user typed/spoke a message
+    const userMessage = { type: "user", text: msg };
+    setMessages(prev => [...prev, userMessage]);
+    setInput("");
+
+    // ✅ CASE 4: run through DetectIntent
+    const botResponse = await DetectIntent(msg);
+    if (botResponse) {
+        setMessages(prev => [...prev, botResponse]);
+    }
+};
+
+
 
  const handleVoiceInput = () => {
   if (!isListening) {

@@ -1,8 +1,10 @@
 using Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Serialization;
+using Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<MongoMachineService>();
 
 // 1. Add Controllers with CamelCase JSON formatting
 builder.Services.AddControllers()
